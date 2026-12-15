@@ -1,7 +1,7 @@
 [
   {
     "name": "process_configuration",
-    "description": "独立工艺配置：requirements 获取配置包 schema、采集清单和本机连接；list/get/status 读取配置与提案；submit 提交统一配置待人审核；export 返回可分享的配置 JSON。无需占用操作区。仅 UI 可以批准、验证并启用，API 没有 approve。双排保护环和开放路径必须来自用户样例。包不携带连接凭据；实际版图不受提交影响。",
+    "description": "独立工艺配置：requirements 获取配置包 schema、采集清单和本机连接；list/get/status 读取配置与提案；submit 提交统一配置；approve 在无活跃操作区且获用户授权时按 proposal_id 与 review_digest 完成完整校验并启用（默认仍建议在 APP 审核，审批记录标明 agent-confirmed，且不能改开自动布线权限）；export 返回可分享的配置 JSON。无需占用操作区。双排保护环和开放路径必须来自用户样例。包不携带连接凭据；实际版图不受提交影响。",
     "input_schema": {
       "additionalProperties": false,
       "properties": {
@@ -13,6 +13,7 @@
             "get",
             "submit",
             "status",
+            "approve",
             "export"
           ],
           "title": "Action",
@@ -31,6 +32,20 @@
           ],
           "default": null,
           "title": "Proposal Id"
+        },
+        "review_digest": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Review Digest"
         },
         "technology_key": {
           "anyOf": [
@@ -119,7 +134,25 @@
       "type": "object"
     },
     "usage": {
-      "conditional_required": {},
+      "conditional_required": {
+        "submit": [
+          "package",
+          "sample"
+        ],
+        "status": [
+          "proposal_id"
+        ],
+        "approve": [
+          "proposal_id",
+          "review_digest; requires no active regions and complete verified package/MIM review"
+        ],
+        "get": [
+          "proposal_id or technology_key"
+        ],
+        "export": [
+          "technology_key"
+        ]
+      },
       "response_semantics": {
         "ok": "request executed; does not mean routing/check passed",
         "revision": "current workspace revision",
@@ -328,7 +361,7 @@
   },
   {
     "name": "server_drc_region",
-    "description": "异步服务器 Calibre 全规则 DRC，可独立启动用于排查，不要求本地先通过。推荐经常先跑本地检查；完成仍需当前全区两类证据。默认整个已接入操作区，可给区内 bounds_um，但局部结果不能用于完成。仅直接子操作区与原生嵌套模块内部为黑盒；普通器件正常检查。start 必须给 expected_revision。UI、API 和完成验收统一使用人端工艺过滤设置；原始报告保留。",
+    "description": "异步服务器 Calibre 全规则 DRC，可独立启动用于排查，不要求本地先通过。推荐经常先跑本地检查；完成仍需当前全区两类证据。默认整个已接入操作区，可给区内 bounds_um，但局部结果不能用于完成。仅直接子操作区与原生嵌套模块内部为黑盒；普通器件正常检查。start 必须给 expected_revision。支持 waive/unwaive 在当前操作区租约内按精确 rule_id 与具体技术 reason 临时豁免模块级顶层噪声规则（不修改全局工艺配置、不豁免本地 DRC/连通性、不掩盖失败或截断）；原始报告保留且豁免理由记入完成验收。",
     "input_schema": {
       "additionalProperties": false,
       "properties": {
@@ -343,7 +376,9 @@
           "enum": [
             "start",
             "status",
-            "cancel"
+            "cancel",
+            "waive",
+            "unwaive"
           ],
           "title": "Action",
           "type": "string"
@@ -400,8 +435,47 @@
           "default": null,
           "title": "Job Id"
         },
+        "rule_ids": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 64,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "waive/unwaive 必填的精确服务器规则 ID 列表（不接受模糊关键词）；unwaive 设 clear_all=true 时省略。",
+          "title": "Rule Ids"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "waive 必填的具体技术理由（仅限模块级非实质顶层规则，严禁用于掩盖真实几何或连通性错误）。",
+          "title": "Reason"
+        },
+        "clear_all": {
+          "default": false,
+          "description": "仅用于 unwaive：清空当前操作区租约下的全部 Agent 临时服务器 DRC 豁免。",
+          "title": "Clear All",
+          "type": "boolean"
+        },
         "exclude_categories": {
-          "description": "兼容旧客户端：空列表等价 include_waived=true；非空值不授予额外豁免。过滤和验收仅使用人端工艺设置。",
+          "description": "兼容旧客户端：空列表等价 include_waived=true；非空值不授予额外豁免。过滤和验收使用工艺设置与当前租约已记录的精确规则豁免。",
           "items": {
             "enum": [
               "border",
@@ -465,6 +539,13 @@
         ],
         "cancel": [
           "job_id"
+        ],
+        "waive": [
+          "rule_ids (exact IDs present in latest current completed server report)",
+          "reason (concrete technical justification); lease-scoped only"
+        ],
+        "unwaive": [
+          "rule_ids or clear_all=true"
         ]
       },
       "response_semantics": {
@@ -476,8 +557,8 @@
         "historical_result": "stale evidence; cannot authorize completion"
       },
       "recovery": "结果未知时沿用同 client_id/request_id 与原参数重试；不要换 ID 重画。STALE_REVISION 应重新查询。",
-      "report_filter": "人端工艺 report_policy 是唯一过滤和服务器验收依据；规则 ID 精确匹配，关键词匹配规则 ID 与正文，忽略大小写/连续空白。返回 report_policy_digest、原始/有效/抑制计数及 suppressed_by_rule/reason。include_waived=true 查看已过滤项及依据，不改变 passed。旧 exclude_categories=[] 等价显示全部，其他旧类别参数不授予豁免。",
-      "policy_changes": "状态查询及 release(done) 按当前人端设置重新审阅仍有效的原始结果；无需因仅过滤变化重跑服务器。幂等重放保留原响应，重新查询使用新的 status 请求。失效几何、失败、截断、覆盖不足及非全区结果仍不能用于完成；本地检查不应用服务器过滤。",
+      "report_filter": "工艺 report_policy 与当前操作区租约的精确 rule_id 临时豁免共同用于服务器报告审阅与验收；全局关键词匹配规则 ID 与正文，Agent 临时豁免只接受最新完整报告中实际命中的精确 rule_id 且必填具体技术理由（reason）。返回 report_policy_digest、agent_waivers、原始/有效/抑制计数及 suppressed_by_rule/reason。include_waived=true 查看已过滤项及依据，不改变 passed。旧 exclude_categories=[] 等价显示全部，其他旧类别参数不授予豁免。",
+      "policy_changes": "waive/unwaive、状态查询及 release(done) 按当前全局策略与租约临时豁免重新审阅仍有效的原始结果，无需重跑服务器；租约豁免不污染全局工艺配置，且每条规则与理由随完成回执与审计留痕。失效几何、失败、截断、覆盖不足及非全区结果仍不能用于完成；本地检查不应用任何服务器豁免。",
       "prerequisite": "可独立启动，无本地先通过门禁；仍需有效接入、expected_revision 和当前区域无运行中的任务。启动/执行成功不等于通过或完成。verification 分别显示当前全区本地与服务器结果，两项均通过才能完成。",
       "execution_failures": "state=failed 是任务执行失败，不是 DRC 违规；没有 passed 结论。error.details 包含 stage/execution_stage、drc_completed、result_available、native_job_id/public_job_id 及 next_action；null 表示未知。文件访问只有限重试，不自动重复远端检查。",
       "mim_via_check": "本地检查按人端 drc.mim_capacitor 配置：独立标准过孔（含组合中的每一级）的实际切孔与配置的 MIM 图形重叠，且连接所选上下金属时，报 MIM_VIA_BLOCKED，阻断完成。不检查原生 PCell 内部孔；不改普通连通/高亮。inspect rules 可读配置状态；未配置不是不支持，不得自行猜层或增加豁免。",

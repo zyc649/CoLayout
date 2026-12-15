@@ -61,8 +61,8 @@ Task: <requirements>
 
 ## Two conversations, two roles
 
-- **Setup / development:** clone and maintain this repository, install dependencies, select the server and Virtuoso window, collect a PDK sample and submit a configuration for human review.
-- **Layout:** open a separate conversation with access only to its generated layout-agent folder. It uses the APP API, not Virtuoso Bridge, SSH or application source files. Choose a different model for this role if useful.
+- **Setup / development:** clone and maintain this repository, install dependencies, select the server and Virtuoso window, collect a PDK sample and submit a configuration for review (or, when explicitly authorized with no active regions, run guarded API approval).
+- **Layout (recommended default isolation mode):** open a separate conversation with access only to its generated layout-agent folder so it uses the APP API without Bridge, SSH or source files; you may pick a different model for this role. For single-developer workflows where a strong agent also fixes tools while drawing, an integrated repository conversation is also allowed as long as active layout edits still go through the APP HTTP API rather than concurrent Bridge writes.
 
 ## Getting started
 
@@ -73,8 +73,8 @@ Prepare a Windows machine, Git, [uv](https://docs.astral.sh/uv/getting-started/i
 1. Clone this repository and ask your setup agent to follow [AGENTS.md (Agent instructions)](AGENTS.md).
 2. Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1`.
 3. Configure and check the server connection, then start the APP as described in [Setup](docs/en/setup.md).
-4. Use the project skill `colayout-pdk` to collect the sample and submit a proposal. Review and enable it in the APP.
-5. Use `colayout-layout-agent` to create a separate client folder and start a new layout conversation there.
+4. Use the project skill `colayout-pdk` to collect the sample (or, when authorized, let the agent create an isolated sample library) and submit a proposal. Human review in the APP is recommended by default; guarded `setup.py approve` is also available when authorized with no active regions.
+5. Use `colayout-layout-agent` to create the client folder; opening a separate layout conversation there is the recommended default, while integrated single-developer work through the APP HTTP API is also supported.
 
 The repository contains the two CoLayout skills. Setup installs the pinned upstream Virtuoso skill into the project as a separately attributed dependency.
 

@@ -76,8 +76,8 @@
 
 ## 两个对话，两种职责
 
-- **初始化／软件维护对话：** 拉取并维护源码，安装依赖，选择服务器和 Virtuoso 窗口，采集工艺样例并提交待审核配置。
-- **版图对话：** 单独打开一个对话，只授予生成的版图 Agent 文件夹权限。它只使用 APP API，不直接使用 Bridge、SSH 或软件源码。可以为两种工作选择不同的模型。
+- **初始化／软件维护对话：** 拉取并维护源码，安装依赖，选择服务器和 Virtuoso 窗口，采集工艺样例并提交待审核配置（获用户授权且无活跃操作区时，也可通过 API 完成受保护审核启用）。
+- **版图对话（推荐默认隔离模式）：** 单独打开一个对话，只授予生成的版图 Agent 文件夹权限，通过 APP API 工作，不直接接触 Bridge、SSH 或源码；可以为两种工作选择不同的模型。单人开发场景下，若希望强 Agent 边画版图边顺手修工具，也允许在原仓库对话中通过 APP HTTP API 协作（不得用 Bridge 并发改写活跃 cell）。
 
 ## 开始使用
 
@@ -88,8 +88,8 @@
 1. 拉取仓库，让初始化 Agent 阅读 [AGENTS.md（供初始化 Agent 阅读，英文）](AGENTS.md)。
 2. 执行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1`。
 3. 按[安装说明](docs/zh/setup.md)配置、检查服务器连接并启动 APP。地址缺失、SSH 认证失败或存在多个 Virtuoso 窗口时，应先明确处理。
-4. 使用项目级 `colayout-pdk` skill 采集已保存的 Layout 样例。Agent 提交提案，人在 APP 中审核并启用。
-5. 使用 `colayout-layout-agent` skill 生成独立工作文件夹，再新开版图对话。
+4. 使用项目级 `colayout-pdk` skill 采集已保存的 Layout 样例（或由用户授权 Agent 在独立业务库中准备样例）并提交提案。默认推荐人在 APP 中审核并启用；获授权且无活跃操作区时，Agent 也可调用 `setup.py approve` 完成受保护审核启用。
+5. 使用 `colayout-layout-agent` skill 生成工作文件夹；默认推荐新开独立版图对话，单人开发也可在原对话通过 APP HTTP API 协作。
 
 仓库自带两项 CoLayout 技能；安装步骤另行下载固定版本的上游 Virtuoso skill，放入项目级技能目录。
 

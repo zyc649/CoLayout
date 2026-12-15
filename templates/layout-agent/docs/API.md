@@ -7,7 +7,7 @@ All coordinates for edit calls are workspace-absolute micrometres unless the too
 3. `inspect_region`: layout/rules/reference/net projections are scoped to the claimed construction level.
 4. `edit_region`: supply expected_revision and a reviewed operation batch. Atomic validation must succeed before edits are adopted.
 5. `check_region`: asynchronous local connectivity, supported geometric rules and advisory checks. Poll the same job ID.
-6. `server_drc_region`: asynchronous server DRC using an isolated native copy. It can start independently of local DRC; both must pass for completion.
+6. `server_drc_region`: asynchronous server DRC using an isolated native copy. It can start independently of local DRC; both must pass for completion. Supports lease-scoped `waive`/`unwaive` on exact observed `rule_ids` with a concrete technical `reason` for non-substantive module-level top-chip noise only (never waives local checks, real geometry/connectivity errors, or incomplete/truncated coverage).
 7. `capture_region`: scoped screenshots for review. These do not move the human camera.
 8. `release_region`: done requires valid complete-region evidence; handoff preserves intermediate work.
 
@@ -21,7 +21,7 @@ Useful conventions:
 - The internal-metal contact design warning flags possible accidental contact with a leaf device's non-PIN metal; it is advice, not an LVS verdict.
 - Cross-device Poly conflicts and configured MIM-region via errors are local physical checks and are not waived by server report filters.
 - Local `spacing` is geometric: it does not distinguish same-net/different-net geometry or compare net names. Enabled spacing rules on the same layer all apply; rule IDs, notes and sources do not implement conditional branches. Read the approved simplification and omitted cases, retain server checks, and report configuration concerns to the setup role instead of changing rules to bypass failures.
-- Server report filtering follows the human-approved process policy. `include_waived=true` shows preserved filtered records without altering passed.
+- Server report filtering applies the approved process policy plus any lease-scoped `server_drc_region(waive)` exact `rule_id` waivers (with recorded technical `reason`, audited on completion). `include_waived=true` shows preserved filtered records without altering passed. Never waive real module geometry/connectivity violations.
 - Unknown outcome: retain pending and use the same request ID/body. `queued/running` is not success; inspect current/passed/completion_eligible/coverage.
 - A port returning connection refused is a maintenance issue. Do not scan for another service or connect directly to Virtuoso.
 

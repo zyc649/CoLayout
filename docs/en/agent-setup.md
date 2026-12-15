@@ -121,9 +121,11 @@ Review collected package.json and evidence; fill actual rule thresholds/sources,
 & $python -X utf8 $setup request ".colayout/pdk-collection-1"
 & $python -X utf8 $setup submit ".colayout/pdk-collection-1/submit-request.json"
 & $python -X utf8 $setup status "<returned-proposal-id>"
+# Only when explicitly authorized by the user and no active regions exist:
+& $python -X utf8 $setup approve "<returned-proposal-id>"
 ~~~
 
-check validates native reproduction and files, not full DRC/LVS. request fixes the identity/body; if submit has an unknown outcome, retry that unchanged file. pending_review means ask the user to review all tabs in the APP; only human approval activates it. needs_attention requires diagnosis, confirmed means approval completed. Unconfigured MIM needs human confirmation before activation. Never call an internal publication function or approve through GUI automation on behalf of the user.
+check validates native reproduction and files, not full DRC/LVS. request fixes the identity/body; if submit has an unknown outcome, retry that unchanged file. pending_review recommends asking the user to review all tabs in the APP (`human-confirmed`); when the user explicitly authorizes agent approval, MIM is resolved, and no regions are active, `setup.py approve` runs the same full native validation and atomic publish via the public API (`agent-confirmed`, without enabling autoroute). needs_attention requires diagnosis, confirmed means approval completed. Never call an internal publication function directly or activate silently without authorization.
 
 Use list to discover the approved key, then export when requested. Export never overwrites an existing file:
 
@@ -191,7 +193,7 @@ A previous setup-probe identity may be bound to an earlier APP. Follow the skill
 
 Report the selected native PID/project, APP status, process proposal/approved key and review state, exact client folder, and successful connection check. State any missing requirement instead of declaring everything ready.
 
-The user opens a separate conversation with only the generated folder's permissions and supplies the intended region ID/task. That conversation cannot use Bridge/SSH/source. The original conversation remains available for source maintenance. Creating a folder does not itself configure an agent host's sandbox.
+By default, recommend opening a separate conversation with only the generated folder's permissions and supplying the intended region ID/task (keeping Bridge/SSH/source isolated in the maintenance conversation). For single-developer workflows where the user prefers an integrated conversation that can also inspect or fix tools while drawing, invoking the APP HTTP API through the generated client is also permitted, provided active layout edits never bypass APP leases with concurrent Bridge SKILL writes and checks are never weakened. Creating a folder does not itself configure an agent host's sandbox.
 
 ## Re-run and recovery decisions
 

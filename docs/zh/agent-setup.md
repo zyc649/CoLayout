@@ -121,9 +121,11 @@ $setup = Join-Path (Get-Location) '.agents/skills/colayout-pdk/scripts/setup.py'
 & $python -X utf8 $setup request ".colayout/pdk-collection-1"
 & $python -X utf8 $setup submit ".colayout/pdk-collection-1/submit-request.json"
 & $python -X utf8 $setup status "<返回的proposal-id>"
+# 仅在用户明确授权由 Agent 直接审核且当前无活跃操作区时：
+& $python -X utf8 $setup approve "<返回的proposal-id>"
 ~~~
 
-check 核对原生复现和文件，不是完整 DRC/LVS。request 固定请求身份和内容；submit 结果未知时重试原文件，不改写。pending_review 表示请用户在 APP 审阅所有页签，只有人批准才启用。needs_attention 要先诊断，confirmed 才是批准完成。MIM 未配置时，启用前须由人确认。不调用内部发布函数，也不通过 GUI 自动化替人批准。
+check 核对原生复现和文件，不是完整 DRC/LVS。request 固定请求身份和内容；submit 结果未知时重试原文件，不改写。pending_review 默认推荐请用户在 APP 审阅所有页签并启用（`human-confirmed`）；若用户明确授权由 Agent 直接审核、MIM 非 `unconfigured` 且无活跃操作区，也可运行 `setup.py approve` 经公开 API 完成完整原生校验并原子启用（记录为 `agent-confirmed`，且不能开启自动布线权限）。needs_attention 要先诊断，confirmed 才是批准完成。不调用内部发布函数，也不未经授权静默批准。
 
 用户需要导出时，先 list 获取已批准的 key，再导出。已有输出文件不会覆盖：
 
@@ -191,7 +193,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\project.ps1 -Action 
 
 报告所选原生 PID/工程、APP 状态、工艺 proposal/已批准 key 及审核状态、客户端准确目录、连接检查结果。缺少条件时明确指出，不笼统宣布全部完成。
 
-用户另开只授权生成目录的对话，并给出操作区 ID 和任务。该对话不能使用 Bridge、SSH 或源码。原对话保留给源码维护。生成文件夹本身不会替用户配置 Agent 宿主的权限沙箱。
+默认推荐用户另开只授权生成目录的独立版图对话，并给出操作区 ID 和任务（不暴露 Bridge、SSH 或源码，原对话保留给源码维护）。单人开发或强 Agent 场景下，若用户明确希望在原仓库对话里直接画版图并顺手排查工具问题，也可以通过生成的客户端调用 APP HTTP API，但不得用 Bridge SKILL 并发改写同一活跃 cell，也不得降低校验标准。生成文件夹本身不会替用户配置 Agent 宿主的权限沙箱。
 
 ## 重跑与恢复判断
 

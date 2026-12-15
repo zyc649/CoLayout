@@ -27,17 +27,17 @@ The special tools discovery call returns currently available schemas and is not 
 |---|---|
 | workspace | Status and explicit archive save/load under configured roots |
 | reference_cases | Read-only discovery and inspection of human-provided references |
-| process_configuration | Setup-role requirements, proposal submission/query and configuration export; no API approval |
+| process_configuration | Process requirements, proposal submission/query, export, and guarded `approve` when authorized with no active regions (`agent-confirmed`) |
 | claim_region | Exclusive ownership of one construction level |
 | inspect_region | Scoped layout, rules, connectivity and schematic-reference projections |
 | edit_region | Validated edit batches, including supported frames, PINs, guards and routing windows |
 | route_region | Algorithm autorouting, disabled by default until enabled in the human process UI |
 | check_region | Local supported DRC/connectivity jobs |
 | capture_region | Scoped read-only images, independent of the human view |
-| server_drc_region | Scoped server checks and result queries |
+| server_drc_region | Scoped server checks, result queries, and lease-scoped `waive`/`unwaive` on exact observed `rule_ids` with a concrete technical `reason` |
 | release_region | Release/handoff or evidence-validated completion |
 
-The API intentionally does not expose arbitrary Python/SKILL, direct Bridge access, arbitrary source import/sync, native PCell internals or human process approval.
+The API intentionally does not expose arbitrary Python/SKILL, direct Bridge access, arbitrary source import/sync, native PCell internals or enabling `agent_autoroute_enabled`. Human UI review remains the recommended default for process approval; `process_configuration(action="approve")` is allowed only with no active regions, runs the full validation and atomic publish flow, and records `agent-confirmed`.
 
 The process editor's drawing/layers page has an unchecked-by-default “允许 Agent 使用算法自动布线” option; legacy configurations also default to disabled. It gates only route_region: disabled tools disappear from live discovery and generate/recheck/apply return AGENT_AUTOROUTE_DISABLED. Existing jobs may still use status/discard, and original idempotent receipts remain valid. Human UI autorouting and Agent arrange/align/auto-via/multilayer-path helpers remain available. inspect_region(kind=rules) reports agent_autoroute_enabled; routing layer/via data remains readable but is not permission. process_configuration.submit cannot change the flag: omission preserves the human choice, changes return AGENT_PERMISSION_UI_ONLY. Imported shared configurations default to disabled until a local human enables and saves them.
 
@@ -49,7 +49,7 @@ Claim first, retain the returned session token and use a separate client identit
 
 A request is identified by client_id + request_id + the same body. Preserve this tuple across network timeouts. A different ID may create a second operation. Retain client pending files until reconciliation succeeds. Queued/running jobs are not success; poll their existing job ID. Respect stale/cancelled/failed outcomes and inspect before revising the operation.
 
-Server DRC may start without a preceding local pass, but done requires both current full-region local and server evidence. Advisory warnings are separate from actual blocking errors. The approved report filter applies to UI, API and server completion, while raw waived records remain inspectable. It cannot override local physical failures.
+Server DRC may start without a preceding local pass, but done requires both current full-region local and server evidence. Advisory warnings are separate from actual blocking errors. The approved report filter applies to UI, API and server completion, while raw waived records remain inspectable. For non-substantive top-chip rules reported during module layout, an agent may call `server_drc_region(action="waive")` on exact observed `rule_ids` from the current completed report with a concrete technical `reason` (reversible via `unwaive`). Lease-scoped waivers never mutate global `report_policy`, never waive local physical/connectivity errors or incomplete/truncated coverage, clear on region release, and are recorded in completion evidence and audit logs.
 
 ## Client generation and schema maintenance
 

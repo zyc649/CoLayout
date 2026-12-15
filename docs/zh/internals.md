@@ -114,7 +114,7 @@ commit 核对可提交状态、引用、源/依赖和待提交几何；准备 Tr
 
 [release_status.py](../../colayout_lite/agent_tools/release_status.py) 对最新相关本地、服务器任务检查 current、全区、passed、completion_eligible。相关输入改变后重查，本地 warning 和服务器过滤保持各自语义。
 
-工艺调用链为 process_agent.collect → check/prepare → request/submit → process_configuration 提案 → process_review.approve → process_transaction.publish_files。[process_center.py](../../colayout_lite/process_center.py) 是 UI，process_dialog.py 是兼容导入；process_api.py 没有 approve 接口。原生指纹、配置身份和审核摘要各有用途，不能互相覆盖。新增字段需要通过校验、UI 往返、便携导出/导入。
+工艺调用链为 process_agent.collect → check/prepare → request/submit → process_configuration 提案 → process_review.approve → process_transaction.publish_files。[process_center.py](../../colayout_lite/process_center.py) 是 UI（`actor='human'`，`human-confirmed`），process_dialog.py 是兼容导入；process_api.py 的 `approve` 在无活跃操作区时调用同一 `process_review.approve(..., actor='agent')`（`agent-confirmed`，禁止修改 `agent_autoroute_enabled`，HTTP 路径通过后台线程池异步执行）。原生指纹、配置身份和审核摘要各有用途，不能互相覆盖。新增字段需要通过校验、UI 往返、便携导出/导入。
 
 ## 7. 渲染与诊断
 

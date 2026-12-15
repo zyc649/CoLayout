@@ -37,8 +37,9 @@ class Scoped(Arguments):
 
 
 class ProcessConfigurationArgs(Arguments):
-    action: Literal['requirements','list','get','submit','status','export']='requirements'
+    action: Literal['requirements','list','get','submit','status','approve','export']='requirements'
     proposal_id: str|None=Field(default=None,min_length=32,max_length=32)
+    review_digest: str|None=Field(default=None,min_length=1,max_length=128)
     technology_key: str|None=Field(default=None,min_length=1,max_length=128)
     package: dict|None=None
     sample: dict[str,str]|None=None
@@ -54,9 +55,13 @@ class ProcessConfigurationArgs(Arguments):
         elif self.package is not None or self.sample is not None or self.connection_id or self.project_root or self.verification_id:
             raise ValueError('package/sample/connection_id/project_root require submit')
         if self.action=='status' and not self.proposal_id:raise ValueError('status requires proposal_id')
+        if self.action=='approve':
+            if not self.proposal_id or not self.review_digest:raise ValueError('approve requires proposal_id and review_digest')
+        elif self.review_digest is not None:
+            raise ValueError('review_digest requires approve')
         if self.action=='get' and bool(self.proposal_id)==bool(self.technology_key):raise ValueError('get requires exactly one proposal_id or technology_key')
         if self.action=='export' and not self.technology_key:raise ValueError('export requires technology_key')
-        if self.proposal_id and self.action not in ('get','status'):raise ValueError('proposal_id requires get/status')
+        if self.proposal_id and self.action not in ('get','status','approve'):raise ValueError('proposal_id requires get/status/approve')
         if self.technology_key and self.action not in ('get','export'):raise ValueError('technology_key requires get/export')
         return self
 
@@ -164,18 +169,47 @@ class Release(Scoped):
 
 
 class ServerDrc(Scoped):
-    action: Literal['start', 'status', 'cancel'] = 'start'
+    action: Literal['start', 'status', 'cancel', 'waive', 'unwaive'] = 'start'
     expected_revision: StrictInt | None = None
     bounds_um: tuple[float, float, float, float] | None = None
     job_id: str | None = None
+    rule_ids: list[str] | None = Field(
+        default=None, min_length=1, max_length=64,
+        description='waive/unwaive 必填的精确服务器规则 ID 列表（不接受模糊关键词）；unwaive 设 clear_all=true 时省略。')
+    reason: str | None = Field(
+        default=None, min_length=1, max_length=1000,
+        description='waive 必填的具体技术理由（仅限模块级非实质顶层规则，严禁用于掩盖真实几何或连通性错误）。')
+    clear_all: bool = Field(
+        default=False,
+        description='仅用于 unwaive：清空当前操作区租约下的全部 Agent 临时服务器 DRC 豁免。')
     exclude_categories: list[Literal['border', 'density', 'seal_ring']] = Field(
         default_factory=lambda: ['border', 'density', 'seal_ring'], max_length=3,
-        description='兼容旧客户端：空列表等价 include_waived=true；非空值不授予额外豁免。过滤和验收仅使用人端工艺设置。')
+        description='兼容旧客户端：空列表等价 include_waived=true；非空值不授予额外豁免。过滤和验收使用工艺设置与当前租约已记录的精确规则豁免。')
     include_waived: bool = Field(default=False,description='显示已过滤项及依据；只改变列表，不改变 passed 或完成验收。')
     offset: StrictInt = Field(default=0, ge=0)
     limit: StrictInt = Field(default=100, ge=1, le=500)
     result_limit: StrictInt | None = Field(default=None, ge=1000, le=1000000,
         description='可选：本次每条规则及 APP 保留标记的上限；报告截断时显式提高后重新 start，不改变工艺规则。')
+
+    @model_validator(mode='after')
+    def waiver_options(self):
+        if self.action == 'waive':
+            if not self.rule_ids or any(not str(r).strip() for r in self.rule_ids):
+                raise ValueError('waive requires non-empty rule_ids')
+            if not self.reason or not self.reason.strip():
+                raise ValueError('waive requires a non-empty reason')
+            if self.clear_all or self.expected_revision is not None or self.bounds_um is not None or self.result_limit is not None:
+                raise ValueError('waive only accepts rule_ids, reason, optional job_id and display options')
+        elif self.action == 'unwaive':
+            if bool(self.rule_ids) == bool(self.clear_all):
+                raise ValueError('unwaive requires either rule_ids or clear_all=true')
+            if self.rule_ids and any(not str(r).strip() for r in self.rule_ids):
+                raise ValueError('unwaive rule_ids cannot contain empty values')
+            if self.reason is not None or self.expected_revision is not None or self.bounds_um is not None or self.result_limit is not None:
+                raise ValueError('unwaive only accepts rule_ids or clear_all, optional job_id and display options')
+        elif self.rule_ids is not None or self.reason is not None or self.clear_all:
+            raise ValueError('rule_ids/reason/clear_all require action=waive or unwaive')
+        return self
 
 
 class Reference(Arguments):
@@ -188,10 +222,10 @@ class Reference(Arguments):
 
 
 TOOLS = {
-    'process_configuration': (ProcessConfigurationArgs, '独立工艺配置：requirements 获取配置包 schema、采集清单和本机连接；list/get/status 读取配置与提案；submit 提交统一配置待人审核；export 返回可分享的配置 JSON。无需占用操作区。仅 UI 可以批准、验证并启用，API 没有 approve。双排保护环和开放路径必须来自用户样例。包不携带连接凭据；实际版图不受提交影响。'),
+    'process_configuration': (ProcessConfigurationArgs, '独立工艺配置：requirements 获取配置包 schema、采集清单和本机连接；list/get/status 读取配置与提案；submit 提交统一配置；approve 在无活跃操作区且获用户授权时按 proposal_id 与 review_digest 完成完整校验并启用（默认仍建议在 APP 审核，审批记录标明 agent-confirmed，且不能改开自动布线权限）；export 返回可分享的配置 JSON。无需占用操作区。双排保护环和开放路径必须来自用户样例。包不携带连接凭据；实际版图不受提交影响。'),
     'workspace': (WorkspaceFile, '整工作区文件：status/list 无需接入；save 保存独立存档而不切换当前文件；load 从已允许目录读取 .colayout.json，先备份当前文档，再打开工作副本。加载要求所有区域空闲、后台任务结束且没有未决原生事务。不会自动同步 Virtuoso。'),
     'reference_cases': (Reference, '查询人添加的本地案例库，读取原理图/版图快照或预览；只读，无需区域接入。'),
-    'server_drc_region': (ServerDrc, '异步服务器 Calibre 全规则 DRC，可独立启动用于排查，不要求本地先通过。推荐经常先跑本地检查；完成仍需当前全区两类证据。默认整个已接入操作区，可给区内 bounds_um，但局部结果不能用于完成。仅直接子操作区与原生嵌套模块内部为黑盒；普通器件正常检查。start 必须给 expected_revision。UI、API 和完成验收统一使用人端工艺过滤设置；原始报告保留。'),
+    'server_drc_region': (ServerDrc, '异步服务器 Calibre 全规则 DRC，可独立启动用于排查，不要求本地先通过。推荐经常先跑本地检查；完成仍需当前全区两类证据。默认整个已接入操作区，可给区内 bounds_um，但局部结果不能用于完成。仅直接子操作区与原生嵌套模块内部为黑盒；普通器件正常检查。start 必须给 expected_revision。支持 waive/unwaive 在当前操作区租约内按精确 rule_id 与具体技术 reason 临时豁免模块级顶层噪声规则（不修改全局工艺配置、不豁免本地 DRC/连通性、不掩盖失败或截断）；原始报告保留且豁免理由记入完成验收。'),
     'claim_region': (Claim, '凭人或父 Agent 分配的操作区 ID 独占当前层；父子可分别接入，只列出本层直属子区，不进入更深层。'),
     'inspect_region': (
         Inspect,

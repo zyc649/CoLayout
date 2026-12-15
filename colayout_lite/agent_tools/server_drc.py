@@ -87,7 +87,7 @@ def report(raw, workspace, profile, region_id):
             'note': '执行已配置主规则文件的全部启用规则；人端工艺过滤设置统一用于 UI、API 和区域完成验收。原始报告保留；区域检查不代表整芯片或 LVS 签核。'}
 
 
-def filtered_report(result, excluded=None, offset=0, limit=100, *, include_waived=False):
+def filtered_report(result, excluded=None, offset=0, limit=100, *, include_waived=False, session_waivers=None):
     # Legacy [] means show all; nonempty category lists no longer grant waivers.
     include_waived=include_waived or excluded==[]
     fingerprint=result.get('technology_fingerprint')
@@ -95,7 +95,20 @@ def filtered_report(result, excluded=None, offset=0, limit=100, *, include_waive
     policy=waivers.load(fingerprint,result.get('configuration_id'))
     decision=waivers.assess(((m['id'],m['rule_id'],m['description']) for m in result['markers']),
                            policy,result['engine'],result['coverage'],result.get('engine_status','unknown'))
-    waived=decision['waived_markers'];visible=[]
+    waived={mid:list(items) for mid,items in decision['waived_markers'].items()}
+    active_session=dict(session_waivers or {})
+    agent_waived_count=0
+    if active_session and result.get('engine')=='calibre':
+        for marker in result['markers']:
+            entry=active_session.get(marker['rule_id'].casefold())
+            if entry:
+                agent_waived_count+=1
+                waived.setdefault(marker['id'],[]).append('agent_waive:'+entry['rule_id'])
+    total=decision['total_count']
+    active_count=total-len(waived)
+    waived_count=len(waived)
+    passed=bool(decision['coverage_complete'] and total==waived_count)
+    visible=[]
     counts=Counter();rules=Counter();reasons=Counter()
     for marker in result['markers']:
         matches=waived.get(marker['id'],[])
@@ -105,14 +118,16 @@ def filtered_report(result, excluded=None, offset=0, limit=100, *, include_waive
             visible.append(marker)
     page=[{**m,'waived':m['id'] in waived,'waiver_reasons':waived.get(m['id'],[])} for m in visible[offset:offset+limit]]
     return {**result,
-            'passed':decision['passed'],'coverage_complete':decision['coverage_complete'],
-            'raw_marker_count':decision['total_count'],'active_marker_count':decision['active_count'],
-            'suppressed_marker_count':decision['waived_count'],'markers':page,
+            'passed':passed,'coverage_complete':decision['coverage_complete'],
+            'raw_marker_count':total,'active_marker_count':active_count,
+            'suppressed_marker_count':waived_count,'agent_waived_marker_count':agent_waived_count,
+            'agent_waivers':[dict(v) for v in active_session.values()],
             'suppressed_by_category':dict(counts),'suppressed_by_rule':dict(rules),'suppressed_by_reason':dict(reasons),
             'report_policy':policy.model_dump(mode='json'),'report_policy_digest':waivers.digest(policy.model_dump()),
             'include_waived':include_waived,'display_marker_count':len(visible),
             'offset': offset, 'limit': limit, 'has_more': offset + limit < len(visible),
-            'next_offset': offset + limit if offset + limit < len(visible) else None}
+            'next_offset': offset + limit if offset + limit < len(visible) else None,
+            'markers':page}
 
 
 def run(job, roi, progress, *, result_limit=None):

@@ -4,7 +4,7 @@
 
 CoLayout is a trusted local desktop tool. Its HTTP token authenticates local clients; it is not a hardened multi-tenant service. Keep it bound to loopback. Do not expose it through a public proxy or share agent-connection.json.
 
-Give a layout agent access only to its client folder. The host separately controls source, Bridge and SSH permissions for maintenance/process setup. A generated AGENTS.md is not an operating-system sandbox.
+By default, give a layout agent access only to its client folder while the host separately controls source, Bridge and SSH permissions for maintenance/process setup (single-developer integrated mode still edits active layouts through the APP HTTP API without weakening checks). A generated AGENTS.md is not an operating-system sandbox.
 
 Keep .env, Bridge state, SSH keys, workspaces, reports, process packages and native transaction journals private. Process exports omit credentials and original deck files but can still contain sensitive process parameters and server paths; review them before sharing.
 

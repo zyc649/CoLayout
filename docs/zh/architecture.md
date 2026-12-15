@@ -29,7 +29,7 @@ flowchart LR
   Workers --> ServerDRC[原生私有副本与 Calibre]
 ```
 
-独立的初始化 Agent 使用 Bridge 采集样例，通过 process_configuration 提交 ProcessPackage。只有人端审核界面可以启用工艺配置。
+初始化 Agent 使用 Bridge 采集样例，通过 process_configuration 提交 ProcessPackage。默认推荐由人端审核界面启用工艺配置；在无活跃操作区且获用户授权时，也可通过受保护的 `process_configuration(approve)` 经同一套完整校验与原子发布流程启用（记录为 `agent-confirmed`）。
 
 ## 源码模块
 

@@ -173,6 +173,14 @@ def submit(client,path):
     return result
 
 
+def approve(client,proposal_id,review_digest=None):
+    if not review_digest:
+        info=client.call('process_configuration',{'action':'status','proposal_id':proposal_id},wait_seconds=0)
+        review_digest=info.get('review_digest')
+    if not review_digest:raise LiteError('PROCESS_REVIEW_DIGEST_REQUIRED','无法获取提案 review_digest。')
+    return client.call('process_configuration',{'action':'approve','proposal_id':proposal_id,'review_digest':review_digest},wait_seconds=0)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--api-connection',type=Path)
     sub=parser.add_subparsers(dest='command',required=True)
@@ -186,6 +194,7 @@ def main():
         p=sub.add_parser(name);p.add_argument('folder',type=Path)
     p=sub.add_parser('submit');p.add_argument('request_file',type=Path)
     p=sub.add_parser('status');p.add_argument('proposal_id')
+    p=sub.add_parser('approve');p.add_argument('proposal_id');p.add_argument('--review-digest')
     p=sub.add_parser('export');p.add_argument('technology_key');p.add_argument('--out',type=Path,required=True)
     args=parser.parse_args()
     try:
@@ -204,6 +213,7 @@ def main():
                 layer_materials=json.loads(args.layer_materials.read_text(encoding='utf8')) if args.layer_materials else None)
             elif args.command=='submit':result=submit(client,args.request_file)
             elif args.command=='status':result=client.call('process_configuration',{'action':'status','proposal_id':args.proposal_id},wait_seconds=0)
+            elif args.command=='approve':result=approve(client,args.proposal_id,args.review_digest)
             else:
                 if args.out.exists():raise LiteError('EXPORT_FILE_EXISTS')
                 result=client.call('process_configuration',{'action':'export','technology_key':args.technology_key},wait_seconds=0)

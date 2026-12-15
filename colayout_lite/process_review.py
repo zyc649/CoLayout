@@ -1,4 +1,4 @@
-"""Native checks on copies, reusable local verification receipts, UI-only approval."""
+"""Native checks on copies, reusable local verification receipts, and human/agent approval."""
 import json
 from pathlib import Path
 from datetime import datetime,timezone
@@ -152,11 +152,14 @@ def local_settings_review(service,package,source,connection):
             'scope':'仅审核本地设置；原生工艺、保护环、默认几何、规则阈值、服务器配置、连接和样例引用与已批准配置完全相同。'}
 
 
-def approve(service,ident,expected_digest,package,progress=lambda s:None):
-    """Only the reviewed UI invokes publication. HTTP provides no approve action."""
+def approve(service,ident,expected_digest,package,progress=lambda s:None,*,actor='human',approved_by=None):
+    """Validate and publish a proposal; UI uses actor='human', API uses actor='agent'."""
+    if actor not in ('human','agent'):raise LiteError('INVALID_APPROVAL_ACTOR')
     path,data=service.proposal(ident)
     if data['status'] not in ('pending_review','needs_attention') or data['review_digest']!=expected_digest:raise LiteError('PROCESS_PROPOSAL_CHANGED')
     package=ProcessPackage.model_validate(package).require_complete().require_mim_review();p=package.technology;connection=data['connection']
+    if actor=='agent' and package.agent_autoroute_enabled!=service.agent_autoroute_enabled(p):
+        raise LiteError('AGENT_PERMISSION_UI_ONLY','算法自动布线权限只能由人在工艺库界面修改。')
     if p.native_fingerprint!=data['profile']['native_fingerprint']:raise LiteError('PROPOSAL_PROCESS_MISMATCH')
     if service.base(package,connection)!=data['publication_base']:raise LiteError('PROCESS_CONFIGURATION_CHANGED')
     data.update(status='validating',error=None);write_json(path,data)
@@ -184,11 +187,15 @@ def approve(service,ident,expected_digest,package,progress=lambda s:None):
                 final=package.model_copy(update={'drc':probe(package.drc,connection)})
             else:final,proof=validate(package,connection,data['source'],path.parent/'verification'/uuid4().hex,progress)
         if not local_proof:
-            p=final.technology.model_copy(update={'validation':{'status':'human-confirmed',
-                'confirmed_at':datetime.now(timezone.utc).isoformat(),'verification':proof}})
+            validation={'status':'agent-confirmed' if actor=='agent' else 'human-confirmed',
+                'confirmed_at':datetime.now(timezone.utc).isoformat(),'verification':proof}
+            if actor=='agent' and approved_by:validation['approved_by']=approved_by
+            p=final.technology.model_copy(update={'validation':validation})
             final=final.model_copy(update={'technology':p})
         # Keep the existing native qualification; the local review has its own receipt.
         data['verification']=proof
+        data['approval_actor']=actor
+        if approved_by:data['approved_by']=approved_by
         return service.publish(final,connection,publication_base,proposal_path=path,proposal=data)
     except Exception as exc:
         if file_key(path)==publication_base[str(path.resolve())]:

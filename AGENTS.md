@@ -1,6 +1,6 @@
 # CoLayout setup and development
 
-This is the source/maintenance conversation. Start with README.md (Chinese, the default homepage) or README.en.md (English). The separate layout conversation uses only its generated client folder and public APP API.
+This is the source/maintenance conversation. Start with README.md (Chinese, the default homepage) or README.en.md (English). A separate layout conversation (using only its generated client folder and public APP API) is the recommended default; an integrated developer workflow in this conversation is also allowed when the user prefers it, provided active layout edits still go through the APP HTTP API rather than concurrent Bridge SKILL writes to the same cell, and checks are never weakened to pass a layout.
 
 ## Route the task before acting
 
@@ -15,13 +15,13 @@ All required maintenance instructions ship in this repository. Never depend on a
 
 A short clone/initialize request is sufficient. The user supplies the target server/process and unavailable instance-specific information; this repository owns the detailed workflow. Read the linked guides and execute the applicable authorized steps without asking the user to restate them in a longer prompt. Ask only when required facts or choices remain unresolved after available read-only discovery.
 
-Treat the checkout containing this file as the project root and the long-term source-maintenance workspace. After cloning, explicitly read this file and the source takeover/implementation guides before changing code. Do not treat this conversation as the layout-only client.
+Treat the checkout containing this file as the project root and the long-term source-maintenance workspace. After cloning, explicitly read this file and the source takeover/implementation guides before changing code. Prefer a separate layout-only client conversation by default for role isolation; when the user asks to draw layout directly from this conversation (integrated developer mode), still operate the active layout exclusively through the APP HTTP API.
 
 Project skill registration means keeping the two tracked skills under this checkout's .agents/skills and installing the attributed upstream Virtuoso skill through setup.ps1. Verify their SKILL.md files with tools/check_environment.py. If the host has not refreshed skill discovery, read the files directly and follow them; do not copy skills globally or claim that writing files changed host permissions.
 
 The user's initial prompt may supply only a server IP and process name. First inspect existing SSH configuration or a known matching Bridge environment; do not guess a username or project path. Use SSH's resolved configuration and one ordinary BatchMode authentication check. An unauthenticated default username is not evidence; ask for the remote username if needed. Determine candidate Virtuoso PIDs and working directories read-only on the selected server, then choose the intended window with the user if ambiguous. Preserve existing shared Bridge state. See the setup runbook for the evidence needed before configure/connect.
 
-Complete independent authorized steps even when a process proposal is pending human review: create and verify the layout-client folder as well. If the request is to push a proposal, pending_review completes submission, not activation. Report that distinction; do not require immediate approval just to finish setup, and do not use a pending process for actual design work.
+Complete independent authorized steps even when a process proposal is pending review: create and verify the layout-client folder as well. If the request is to push a proposal for review, pending_review completes submission, not activation; if the user explicitly authorizes agent approval and no operation regions are active, you may run `process_configuration(action="approve")` (`setup.py approve`) after checking the proposal. Report the exact review state (`pending_review` vs `confirmed` / `agent-confirmed`), and do not use an unconfirmed process for actual design work.
 
 For multiple Bridge environments, host/user equality is only a candidate match: verify ports, actual tunnel destination and VB_HOME/profile before reuse, then PID/project. First-start status can be transient before its descriptor exists; use the runbook's bounded retry, not another APP launch. Tool suggestions to stop/restart a shared session do not provide user authorization.
 
@@ -32,8 +32,8 @@ For multiple Bridge environments, host/user equality is only a candidate match: 
 3. Use the project .venv Python. Configure with `python -m colayout_lite.bootstrap configure --host <host> --user <user> --remote-root <project>`, or import verified endpoint settings with `--existing-env` (and `--profile` for a named source profile). Both paths create a project-owned .env, VB_HOME/runtime directories, unique profile/client ID and local tunnel port. Never reuse or copy another installation's local state, credentials or environment file as the live binding. Preserve its server-side Virtuoso session and daemon endpoint.
 4. Run bootstrap doctor. Address missing host details, SSH authentication, unverified host keys or network errors through the reported diagnosis. Do not disable host verification or request passwords in chat.
 5. Run bootstrap windows/connect. When multiple CIWs exist, present the returned choices and use the user's selection; never guess the first window. connect defaults to reusing the existing daemon without injecting setup into CIW; only a verified first-load case uses connect --bootstrap. Never use --bootstrap to retry authentication failures or unknown outcomes. Verify the connected PID/project/sample. Isolation does not authorize simultaneous writes from different installations to the same layout.
-6. Start the APP through tools/project.ps1 -Action start. Use the colayout-pdk skill to collect the user's saved sample and submit a proposal. Human review/approval in the APP remains required. Do not silently activate a process.
-7. Use colayout-layout-agent to create the separate layout folder, verify its connection/archive path, and hand it to a new conversation with only that folder's permissions.
+6. Start the APP through tools/project.ps1 -Action start. Use the colayout-pdk skill to collect the user's saved sample (or, if the user did not prepare one and authorizes it, create and save a compliant sample in an isolated business library attached to the target PDK without modifying PDK or design libraries) and submit a proposal. Human review/approval in the APP is recommended by default; when explicitly authorized by the user and no active regions exist, the agent may also approve via `setup.py approve` (`agent-confirmed`), while never silently activating without authorization or changing `agent_autoroute_enabled`.
+7. Use colayout-layout-agent to create the separate layout folder and verify its connection/archive path. Handing that folder to a separate conversation with folder-only permissions is the recommended default; single-developer workflows may also invoke the APP HTTP API from this conversation when explicitly requested.
 
 If the user supplies a prepared process package, follow the documented import/review flow instead of requiring the original sample again. Missing native samples or rule files need an explicit resolution, not guessed parameters.
 
@@ -48,4 +48,4 @@ If the user supplies a prepared process package, follow the documented import/re
 - Before release, run the supported regression suite, source/privacy audit and a clean-install check. Do not claim a native/PDK check that was only mocked or performed on synthetic data.
 - Keep current human and agent documentation aligned with the live API. Read docs/en/contributing.md, docs/en/security.md and docs/en/licensing.md before changing distribution boundaries.
 
-This guide supports both human maintainers and coding agents. It does not grant a layout-only agent access to the repository or server.
+This guide supports both human maintainers and coding agents. In the recommended separated mode, it does not grant a layout-only agent access to the repository or server.

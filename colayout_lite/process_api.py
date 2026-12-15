@@ -1,4 +1,4 @@
-"""Public configuration proposals. Approval is intentionally not an API action."""
+"""Public configuration proposals and guarded agent approval."""
 from .process_package import ProcessPackage
 from .model import LiteError
 from pathlib import Path
@@ -16,7 +16,7 @@ def invoke(service,args,client_id,request_id):
             'mim_capacitor':'drc.mim_capacitor records status, native lpp, lower_metal, upper_metal and source. Resolve from a native MIM sample and actual process/extraction rules; unknown values require human confirmation before approval. Never guess metal names or mark unsupported because collection failed.',
             'connections':[{'id':key,'name':path.stem,'collection_connection_file':str(path),
                             'current':service.connection() is not None and path.resolve()==Path(service.connection()).resolve()} for key,path in service.connection_choices().items()],
-            'workflow':'collect → native sample reproduction and file checks (no default DRC) → submit → human approval; layout DRC remains required separately',
+            'workflow':'collect → native sample reproduction and file checks (no default DRC) → submit → human review (recommended) or authorized agent approve with no active regions; layout DRC remains required separately',
             'sharing':'UI exports/imports one process JSON; Bridge credentials and host connection remain local',
             'double_guard_policy':'sample_only'}
     if args.action=='list':
@@ -36,4 +36,10 @@ def invoke(service,args,client_id,request_id):
         return service.submit(args.package,args.sample,client_id=client_id,request_id=request_id,
                               connection_id=args.connection_id,project_root=args.project_root,verification_id=args.verification_id,
                               agent_submission=True)
+    if args.action=='approve':
+        from .process_review import approve
+        _,data=service.proposal(args.proposal_id)
+        key=approve(service,args.proposal_id,args.review_digest,data['package'],actor='agent',approved_by=client_id)
+        path,updated=service.proposal(args.proposal_id)
+        return {**service.summary(path,updated),'technology_key':key}
     raise LiteError('UNKNOWN_PROCESS_ACTION')

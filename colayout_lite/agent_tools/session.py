@@ -43,6 +43,7 @@ class AgentSession:
         self.leases = self.ownership.leases
         self.jobs = self.tasks.jobs
         self.reads = None
+        self._approving_process = False
 
     @property
     def editor(self):
@@ -119,6 +120,13 @@ class AgentSession:
                     result = self.workspace_files.invoke(value)
                 elif tool == 'process_configuration':
                     if self.process_configuration is None:raise LiteError('PROCESS_CONFIGURATION_UNAVAILABLE')
+                    if value.action=='approve':
+                        if self.leases:
+                            raise LiteError('ACTIVE_REGIONS_PRESENT','存在活跃操作区时禁止通过 API 审核启用工艺配置；请先释放操作区，或在当前操作区使用 server_drc_region(waive)。')
+                        if self.busy() or self._approving_process:
+                            raise LiteError('WORKSPACE_BUSY','工作区或工艺配置正忙，请稍后重试。')
+                        if _defer_read:
+                            return self.defer_process_approve(value,key,request_id,client_id,began)
                     from ..process_api import invoke
                     result=invoke(self.process_configuration,value,client_id,request_id)
                 else:
@@ -198,6 +206,30 @@ class AgentSession:
             return self.finish_response(key,response,began,client_id,request_id)
         return DeferredResponse(future,finish)
 
+    def defer_process_approve(self,args,key,request_id,client_id,began):
+        from .read_pool import DeferredResponse
+        from ..process_api import invoke
+        self._approving_process=True
+        try:
+            future=self.tasks.executor.submit(invoke,self.process_configuration,args,client_id,request_id)
+        except Exception:
+            self._approving_process=False
+            raise
+        def finish():
+            self.on_thread()
+            self._approving_process=False
+            if self.closed:return {'ok':False,'error':{'code':'APP_CLOSED','message':'APP 已关闭。'},'request_id':request_id}
+            try:
+                result=future.result()
+                response={'schema_version':'colayout-agent-response-2','ok':True,'result':result,
+                    'revision':self.editor.w.revision if self.editor else None,'request_id':request_id}
+            except Exception as exc:
+                response={'schema_version':'colayout-agent-response-2','ok':False,
+                    'error':{'code':getattr(exc,'code','API_ERROR'),'message':str(exc),'details':getattr(exc,'details',{})},
+                    'revision':self.editor.w.revision if self.editor else None,'request_id':request_id}
+            return self.finish_response(key,response,began,client_id,request_id)
+        return DeferredResponse(future,finish)
+
     def inspect_region(self, lease, args):
         if args.kind=='net':return inspection.net_request(lease.editor.w,lease.editor.profile,lease.region_id,args)
         if args.kind=='terminals':
@@ -272,6 +304,8 @@ class AgentSession:
         return self.ownership.actor(lease, expected_revision)
 
     def claim(self, value, client_id):
+        if self._approving_process:
+            raise LiteError('WORKSPACE_BUSY', '工艺配置正在审核发布，请稍后再接入操作区。')
         return self.ownership.claim(value, client_id)
 
     def edit_region(self, lease, args):

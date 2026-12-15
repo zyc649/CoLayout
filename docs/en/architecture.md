@@ -29,7 +29,7 @@ flowchart LR
   Workers --> ServerDRC[Private native copy + Calibre]
 ```
 
-A separate setup agent uses Bridge to collect a sample and submit a ProcessPackage through process_configuration. Only the human review UI activates it.
+A setup agent uses Bridge to collect a sample and submit a ProcessPackage through process_configuration. Human review in the UI is the recommended default; when authorized with no active regions, guarded `process_configuration(approve)` can also run the same full validation and atomic publication (`agent-confirmed`).
 
 ## Source map
 

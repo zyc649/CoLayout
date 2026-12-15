@@ -10,7 +10,7 @@ def _check(registry,lease,kind):
     if kind=='server_drc' and job.state=='completed' and current:
         from .server_drc import filtered_report
         from ..model import LiteError
-        try:result=filtered_report(result,limit=0)
+        try:result=filtered_report(result,limit=0,session_waivers=lease.server_drc_waivers)
         except (LiteError,ValueError,OSError) as exc:
             return {'state':'policy_error','job_id':job.id,'job_state':job.state,'current':current,
                     'source_revision':job.source_revision,'summary':'工艺过滤设置无法核验',
@@ -28,6 +28,9 @@ def _check(registry,lease,kind):
         state,action='passed',f'当前全区 {tool} 已通过。'
     evidence=({k:result[k] for k in ('report_policy_digest','active_marker_count','suppressed_marker_count')}
               if 'report_policy_digest' in result else {})
+    if result.get('agent_waivers'):
+        evidence['agent_waived_marker_count']=result.get('agent_waived_marker_count',0)
+        evidence['agent_waivers']=result['agent_waivers']
     return {**evidence,'state':state,'job_id':job.id,'job_state':job.state,'current':current,
             'source_revision':job.source_revision,'summary':result.get('summary',job.message),'next_action':action}
 

@@ -67,6 +67,13 @@ def edit_contracts(actions):
 
 
 CONDITIONS = {
+    'process_configuration': {
+        'submit': ['package', 'sample'],
+        'status': ['proposal_id'],
+        'approve': ['proposal_id', 'review_digest; requires no active regions and complete verified package/MIM review'],
+        'get': ['proposal_id or technology_key'],
+        'export': ['technology_key'],
+    },
     'workspace': {
         'save': ['expected_document_id', 'expected_revision; saves a new immutable archive without changing the active file; allowed while agents work'],
         'load': ['expected_document_id', 'expected_revision', 'path under advertised import_roots', 'all leases released; no active jobs or unresolved native transaction; opens a fresh working copy and first archives the current workspace'],
@@ -90,6 +97,8 @@ CONDITIONS = {
         'start': ['expected_revision'],
         'status': ['job_id'],
         'cancel': ['job_id'],
+        'waive': ['rule_ids (exact IDs present in latest current completed server report)', 'reason (concrete technical justification); lease-scoped only'],
+        'unwaive': ['rule_ids or clear_all=true'],
     },
     'route_region': {
         'generate': ['expected_revision'],
@@ -166,8 +175,8 @@ def usage(name, actions):
         result['framing']='细长图通过画面留白和图例换行保持说明可读；bounds_um 不变，真实几何保持纵横比例。geometry_rect_px 是 PNG 内对应 bounds_um 的矩形，可能有非零 x；其余像素不对应额外版图。'
         result['instance_labels']='display.instance_label_counts 给出当前取景可见且已请求实例的总数、显示数和省略数；omitted_instance_labels 含完整 id/name/bounds_um/reason/next。低缩放省略也计入；关闭 instance_names 时不计入。'
     if name=='server_drc_region':
-        result['report_filter']='人端工艺 report_policy 是唯一过滤和服务器验收依据；规则 ID 精确匹配，关键词匹配规则 ID 与正文，忽略大小写/连续空白。返回 report_policy_digest、原始/有效/抑制计数及 suppressed_by_rule/reason。include_waived=true 查看已过滤项及依据，不改变 passed。旧 exclude_categories=[] 等价显示全部，其他旧类别参数不授予豁免。'
-        result['policy_changes']='状态查询及 release(done) 按当前人端设置重新审阅仍有效的原始结果；无需因仅过滤变化重跑服务器。幂等重放保留原响应，重新查询使用新的 status 请求。失效几何、失败、截断、覆盖不足及非全区结果仍不能用于完成；本地检查不应用服务器过滤。'
+        result['report_filter']='工艺 report_policy 与当前操作区租约的精确 rule_id 临时豁免共同用于服务器报告审阅与验收；全局关键词匹配规则 ID 与正文，Agent 临时豁免只接受最新完整报告中实际命中的精确 rule_id 且必填具体技术理由（reason）。返回 report_policy_digest、agent_waivers、原始/有效/抑制计数及 suppressed_by_rule/reason。include_waived=true 查看已过滤项及依据，不改变 passed。旧 exclude_categories=[] 等价显示全部，其他旧类别参数不授予豁免。'
+        result['policy_changes']='waive/unwaive、状态查询及 release(done) 按当前全局策略与租约临时豁免重新审阅仍有效的原始结果，无需重跑服务器；租约豁免不污染全局工艺配置，且每条规则与理由随完成回执与审计留痕。失效几何、失败、截断、覆盖不足及非全区结果仍不能用于完成；本地检查不应用任何服务器豁免。'
         result['prerequisite']='可独立启动，无本地先通过门禁；仍需有效接入、expected_revision 和当前区域无运行中的任务。启动/执行成功不等于通过或完成。verification 分别显示当前全区本地与服务器结果，两项均通过才能完成。'
         result['execution_failures']='state=failed 是任务执行失败，不是 DRC 违规；没有 passed 结论。error.details 包含 stage/execution_stage、drc_completed、result_available、native_job_id/public_job_id 及 next_action；null 表示未知。文件访问只有限重试，不自动重复远端检查。'
     if name in ('check_region','server_drc_region','release_region'):

@@ -114,7 +114,7 @@ MPP subpart enumeration may reorder after reopening a native session. Sync preco
 
 [release_status.py](../../colayout_lite/agent_tools/release_status.py) checks the latest relevant local and server jobs for current/full-region/passed/completion_eligible evidence. Re-run checks after relevant changes; local warnings and filtered server results retain their defined semantics.
 
-PDK flow is process_agent.collect -> check/prepare -> request/submit -> process_configuration proposal -> process_review.approve -> process_transaction.publish_files. [process_center.py](../../colayout_lite/process_center.py) is the UI; process_dialog.py is a compatibility import. process_api.py has no approve endpoint. Native fingerprints, configuration identity and review digests serve different purposes; do not overwrite one with another. New fields must survive validation, UI round-trip and portable export/import.
+PDK flow is process_agent.collect -> check/prepare -> request/submit -> process_configuration proposal -> process_review.approve -> process_transaction.publish_files. [process_center.py](../../colayout_lite/process_center.py) is the UI (`actor='human'`, `human-confirmed`); process_dialog.py is a compatibility import. process_api.py exposes a guarded `approve` action calling the same `process_review.approve(..., actor='agent')` when no regions are active (`agent-confirmed`, cannot change `agent_autoroute_enabled`, executed off the Qt thread over HTTP). Native fingerprints, configuration identity and review digests serve different purposes; do not overwrite one with another. New fields must survive validation, UI round-trip and portable export/import.
 
 ## 7. Rendering and diagnostics
 

@@ -192,7 +192,7 @@ class JobRegistry:
                 checked=job.result
                 if job.kind=='server_drc':
                     from .server_drc import filtered_report
-                    checked=filtered_report(checked,**(server_options or {}))
+                    checked=filtered_report(checked,session_waivers=job.lease.server_drc_waivers,**(server_options or {}))
                 result['passed'] = bool(current and checked['passed'])
                 result['result' if current else 'historical_result'] = checked
         return result
@@ -229,6 +229,7 @@ class JobRegistry:
                 self.cancel(job)
         lease.last_check = None
         lease.history.clear()
+        lease.server_drc_waivers.clear()
 
     def close(self):
         for job in list(self.jobs.values()):

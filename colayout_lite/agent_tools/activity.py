@@ -8,7 +8,8 @@ from .events import CallIdentity, observer_payload as safe_payload
 TOOLS = {'tools': '读取工具清单', 'claim_region': '接入操作区', 'inspect_region': '查看操作区',
          'edit_region': '编辑版图', 'route_region': '自动布线', 'check_region': '检查连通与 DRC',
          'capture_region': '查看截图', 'release_region': '结束接入', 'human_release': '人工结束接入',
-         'reference_cases': '查看参考案例', 'server_drc_region': '服务器全规则 DRC'}
+         'reference_cases': '查看参考案例', 'server_drc_region': '服务器全规则 DRC',
+         'process_configuration': '工艺库配置'}
 ACTIONS = {'create_rect': '画矩形', 'create_path90': '画直角折线', 'create_path45': '画斜线',
            'create_pathseg90': '画直线段', 'create_pathseg45': '画斜线段',
            'create_polygon': '画多边形', 'create_via': '放置过孔', 'place_instance': '放置已有器件',
@@ -37,7 +38,9 @@ FIELDS = {'expected_revision': '依据版本', 'layers': '布线层', 'algorithm
           'pin_id':'接口 PIN ID','pin_mode':'接口模式','blocked_layers':'模块禁布金属层','layer':'金属层',
           'instance_name':'器件名称','terminal':'端子','name_source':'名称来源','markup_id':'定位框 ID',
           'padding_um':'周边范围','clip_to_region':'裁到当前操作区','array_direction':'过孔排列方向',
-          'landing_policy':'落脚策略','landing_reference':'接入参考目标','allow_landing':'允许补落脚金属'}
+          'landing_policy':'落脚策略','landing_reference':'接入参考目标','allow_landing':'允许补落脚金属',
+          'rule_ids':'豁免规则 ID','reason':'豁免理由','clear_all':'清空全部临时豁免',
+          'proposal_id':'提案 ID','review_digest':'审核摘要'}
 
 
 
@@ -48,7 +51,12 @@ def label(tool, args):
         kind = str(args.get('kind', 'layout'))
         return '查看' + KINDS.get(kind, kind)
     if tool == 'server_drc_region':
-        return '服务器 DRC · ' + {'start': '开始检查', 'status': '查询结果', 'cancel': '取消'}.get(args.get('action', 'start'), '')
+        return '服务器 DRC · ' + {'start': '开始检查', 'status': '查询结果', 'cancel': '取消',
+                                  'waive': '临时豁免规则', 'unwaive': '取消临时豁免'}.get(args.get('action', 'start'), '')
+    if tool == 'process_configuration':
+        return '工艺库配置 · ' + {'requirements': '读取要求', 'list': '查看列表', 'get': '读取详情',
+                                'status': '查看提案', 'submit': '提交提案', 'approve': '审核启用',
+                                'export': '导出配置'}.get(str(args.get('action', '')), '')
     if tool == 'reference_cases':
         return {'list':'浏览案例库','read':'读取参考案例','preview':'预览参考案例'}.get(str(args.get('action','list')),name)
     if tool in ('route_region', 'check_region'):

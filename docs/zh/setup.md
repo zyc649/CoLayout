@@ -83,7 +83,7 @@ MIM 必须确认实际覆盖层的 LPP 和上下金属对，并有样例、工�
 
 默认配置验证主要检查私有副本中的原生几何复现、基础往返和规则文件身份，不会自动开展大规模保护环 DRC 扫描。实际设计中的独立环可能需要配套井区和器件上下文。
 
-提案经 process_configuration API 提交。在 APP 的“工艺库 → 待审核”查看各页，确认后点击“审核并启用”。只有人端操作能发布工艺；“已提交”不等于“已启用”。
+提案经 process_configuration API 提交。默认推荐在 APP 的“工艺库 → 待审核”查看各页后点击“审核并启用”（`human-confirmed`）；若用户明确授权由 Agent 自行审核、MIM 非未配置且当前无活跃操作区，也可通过 `setup.py approve` 走同一套完整原生校验与原子发布流程（`agent-confirmed`，不开放自动布线权限）。“已提交”不等于“已启用”。
 
 缺少真实规则文件时保留采集结果，先补资料；不能用其他 PDK、编造阈值或清掉失败记录。导入已有配置包仍需人工审核及本机路径绑定。分享配置时须遵守 PDK 授权，CoLayout 的 MIT 许可不授予工艺数据的传播权。
 
@@ -101,7 +101,7 @@ MIM 必须确认实际覆盖层的 LPP 和上下金属对，并有样例、工�
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\project.ps1 -Action publish
 ```
 
-确认 APP 返回的存档目录是新文件夹下的 workspaces，再新开一个只授权该文件夹的版图对话，让它阅读 AGENTS.md，并给出操作区 ID 和任务。
+确认 APP 返回的存档目录是新文件夹下的 workspaces。默认推荐新开一个只授权该文件夹的版图对话，让它阅读 AGENTS.md，并给出操作区 ID 和任务；单人开发场景下也可在原仓库对话中通过该客户端调用 APP HTTP API（不得绕过 APP 用 Bridge 并发修改同一活跃 cell）。
 
 目录权限由 Agent 宿主工具执行；生成的说明和客户端不是操作系统沙箱。不要给版图对话源码目录、Bridge 或服务器凭据。
 

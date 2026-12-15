@@ -20,7 +20,8 @@ requirements 返回实际 schema 和 connections；inspect 返回当前原生窗
 | check "<采集目录>" | 读取 package.json；成功写 checked-package.json、verification.json | 原生几何/文件核对，不是 DRC/LVS 签核 |
 | request "<采集目录>" | 用已检查包和回执创建 submit-request.json，固定 client_id/request_id/body | 尚未提交 |
 | submit "<采集目录>/submit-request.json" | 提交到 APP，并保留独立响应文件 | pending_review 只是待审核 |
-| status "<proposal_id>" | 查询提案状态 | confirmed 才表示人端审核完成；needs_attention 需看错误 |
+| approve "<proposal_id>" [--review-digest "<摘要>"] | 仅在用户授权且无活跃操作区时，通过公开 API 执行完整校验并启用 | 返回 confirmed（标注 `agent-confirmed`）；不修改 `agent_autoroute_enabled` |
+| status "<proposal_id>" | 查询提案状态 | confirmed 才表示审核完成；needs_attention 需看错误 |
 | list | 获取已配置项和真实 key | 不触发配置 |
 | export "<key>" --out "<新文件>" | 导出已配置项；已有文件拒绝覆盖 | 分享前仍需检查敏感工艺参数与本机路径 |
 
@@ -34,7 +35,7 @@ collect 的 --metal-stack 使用实际层名；--via-uids 和 --layer-materials 
 - check 确认失败：按具体错误修有依据的 package 字段，再检查。保留失败报告，不扩大 DRC 豁免。
 - request 文件已存在或 submit 超时：不覆盖原文件、不换 ID。原请求结果未知时用完全相同文件重试核对。
 - 已确定被拒绝且需要新方案：保留旧提案与提交文件，重新准备/检查新方案和新请求；不要改写已发送请求。
-- pending_review：告知用户打开“工艺库 → 待审核”，检查并批准。配置 Agent 不代点批准。
+- pending_review：默认推荐告知用户打开“工艺库 → 待审核”检查并批准；若用户明确授权由 Agent 自行审核且当前无活跃操作区、MIM 已明确配置，可调用 `setup.py approve <proposal_id>` 完成完整校验并启用（记录为 `agent-confirmed`），切勿未经授权静默批准。
 - needs_attention：读取具体错误和验证记录，先区分配置、源变化、路径、未知原生结果；不直接改状态。
 
-交付时列出工艺名/key、样例与所选原生实例、proposal_id、审核状态、默认宽度/金属栈、启用的保护环形状、MIM 状态、未完成项。没有 confirmed 不称“工艺已启用”。用户仅要求推送时，pending_review 已完成提交阶段；继续完成其已授权的客户端目录准备等独立事项，再一起交付待审核结果，不要求用户立刻批准才能继续。实际画图仍需工艺审核启用，不绕过人端确认。
+交付时列出工艺名/key、样例与所选原生实例、proposal_id、审核状态（区分 pending_review / human-confirmed / agent-confirmed）、默认宽度/金属栈、启用的保护环形状、MIM 状态、未完成项。没有 confirmed 不称“工艺已启用”。用户仅要求推送时，pending_review 已完成提交阶段；继续完成其已授权的客户端目录准备等独立事项，再一起交付待审核结果，不要求用户立刻批准才能继续。实际画图仍需工艺审核启用。

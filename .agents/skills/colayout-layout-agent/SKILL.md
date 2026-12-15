@@ -5,7 +5,7 @@ description: Create or update a separate, client-only CoLayout layout-agent fold
 
 # Create a layout-agent workspace
 
-Use this from the setup/maintenance conversation, with repository access. The new layout conversation receives only its own folder, not this repository, SSH credentials or the Virtuoso skill.
+Use this from the setup/maintenance conversation, with repository access. Separating layout work into its own folder and conversation (without this repository, SSH credentials or the Virtuoso skill) is the recommended default for permission isolation. Single-developer workflows may also work from the repository conversation (integrated developer mode) while still calling the APP HTTP API through the generated client rather than concurrently editing the active Virtuoso cell via Bridge.
 
 For a new machine first follow docs/en/agent-setup.md (Chinese: docs/zh/agent-setup.md). Run the commands below from the source root with its .venv Python. This skill changes only the selected client binding; it does not configure a process or grant host permissions.
 
@@ -17,7 +17,7 @@ The folder and HTTP connection can be prepared while a process proposal awaits h
 3. Run `.\.venv\Scripts\python.exe -X utf8 tools/create_layout_agent.py --folder "<folder>"`, or omit --folder for the default sibling. Use `--update` only for an existing managed client folder. It preserves identities, requests, pending outcomes, outputs and customized managed files; inspect any reported custom-file conflicts.
 4. Check `ready`, not merely process exit success. If the archive path changed, wait for all agents/jobs to finish, save and close the APP normally, start it through tools/project.ps1 and publish the connection. Verify `workspace status` reports that folder's workspaces directory before declaring it ready. Never kill Virtuoso or discard pending transactions.
 5. Verify from the new folder with its own `.\python.cmd service.py connect`, `.\python.cmd api.py --client setup-probe tools` and `.\python.cmd api.py --client setup-probe workspace status`. Do not claim or edit a user's region just to check connectivity.
-6. Tell the user to open a new conversation, grant access only to this folder, read its AGENTS.md, and give it the intended region ID and task. Keep software fixes and PDK onboarding in the setup/maintenance conversation.
+6. By default, recommend opening a new conversation with access only to this folder, reading its AGENTS.md, and giving it the intended region ID and task (keeping software fixes and PDK onboarding in the setup/maintenance conversation). If the user explicitly prefers integrated developer mode in a single conversation, invoke the APP HTTP API via this folder's client and never bypass APP leases with concurrent Bridge edits to the active cell.
 
 The generated folder contains the standard-library SDK/CLI, a snapshot of the live API contract, role instructions, and empty directories for requests, outputs, workspaces and feedback. It must not contain another agent's work, the APP source, Bridge scripts, .env, private keys or the maintenance chat.
 

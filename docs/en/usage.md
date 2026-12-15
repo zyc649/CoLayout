@@ -36,10 +36,10 @@ Tightening reserves a small channel around contents and direct-child PIN extents
 - Local connectivity checks exposed targets and supported material connectivity, not the full extracted device circuit.
 - Local DRC includes configured simple geometry, design advice, cross-device Poly conflict checks, configured MIM-region via protection and internal-metal contact advice. Unsupported width geometries are skipped.
 - The internal-metal contact warning is nonblocking advice. Known local physical errors and incomplete/stale/truncated results still prevent completion.
-- Server DRC uses a private native copy containing the current local edits. It applies the approved process report policy and retains the original records.
+- Server DRC uses a private native copy containing the current local edits. It applies the approved process report policy and retains the original records. When module layout triggers non-substantive top-chip rules, an agent may call `server_drc_region(waive)` on exact observed `rule_ids` with a concrete technical `reason` (scoped only to the current region lease, never altering global policy or waiving local physical checks, and recorded in completion audit).
 - Passing both region checks is not full-chip DRC or LVS sign-off.
 
-Do not change device parameters to hide a mismatch or invent a waiver. If a native-source baseline check fails, stop and reconcile the actual source/dependency change before synchronizing.
+Do not change device parameters or casually waive real geometry/connectivity violations to hide a failure. If a native-source baseline check fails, stop and reconcile the actual source/dependency change before synchronizing.
 
 When reviewing local rules, source/note are evidence and descriptions, not executable regional exceptions or electrical conditions. Useful simplified checks should normally remain enabled even when omitted conditions can cause limited false positives; review the stated simplification and possible missed cases. Disable rules only when evidence is insufficient, the algorithm cannot perform the check, or repeated false positives on legal basic structures would make editing impractical. A note does not implement an omitted condition, and full server DRC remains necessary.
 

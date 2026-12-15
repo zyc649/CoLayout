@@ -1,11 +1,11 @@
 ---
 name: colayout-pdk
-description: Configure CoLayout process libraries by directly collecting Virtuoso samples, checking native geometry reproduction on copies, and submitting through the APP API for human review. Default onboarding does not run DRC. Use for PDK onboarding and process settings, not ordinary layout editing.
+description: Configure CoLayout process libraries by directly collecting Virtuoso samples, checking native geometry reproduction on copies, and submitting through the APP API for human review (recommended) or authorized guarded agent approval. Default onboarding does not run DRC. Use for PDK onboarding and process settings, not ordinary layout editing.
 ---
 
 # CoLayout 工艺配置
 
-用户提供样例，配置 Agent 直接采集并核对几何复现，再通过公开 HTTP API 提交。只有人端“工艺库 → 待审核 → 审核并启用”能启用配置。不要直接写正式配置、调用发布函数或替用户点击批准。
+用户优先提供样例，配置 Agent 直接采集并核对几何复现，再通过公开 HTTP API 提交。默认推荐由人在 APP 的“工艺库 → 待审核 → 审核并启用”审核确认（记录为 `human-confirmed`）；在用户明确授权且当前无活跃操作区时，也可通过公开 API `process_configuration(action="approve")`（或 `setup.py approve <proposal_id>`）走完同一套完整原生校验与原子发布流程（记录为 `agent-confirmed`，且不能改开 `agent_autoroute_enabled`）。不要直接写正式配置文件、绕过 API 调用内部发布函数，或未经用户授权静默启用。
 
 先加载项目级 `virtuoso` skill。使用本安装已核对的项目独立 Bridge 环境/状态目录，复用目标服务器的 Virtuoso 会话；新安装按初始化手册导入已有连接参数，不沿用另一安装的本地状态。不重启进程、不改共享 PDK、不清原生身份或 pending 来绕过失败。配置 Agent 可运行本 skill 的专用采集/副本检查器；普通绘图 Agent 仍只使用区域 API。
 
@@ -19,7 +19,7 @@ description: Configure CoLayout process libraries by directly collecting Virtuos
 
 ## 样例与采集
 
-样例应保存，包含正常 MOS、电阻和原生 MIM 电容，以及每对相邻金属之间独立的默认 1×1 标准过孔。工艺确实不支持 MIM 时明确记录，不用其他种类电容冒充。样例不必有配对原理图。普通器件用来核对原生参数与 CDF；不能按器件名字建立通用的 MOS/电阻识别规则。
+样例应保存，包含正常 MOS、电阻和原生 MIM 电容，以及每对相邻金属之间独立的默认 1×1 标准过孔。优先使用用户已打开并保存的样例；若用户未准备样例并明确授权由 Agent 自行准备，可在目标工程根目录下新建独立的业务样例库（绑定目标 PDK，绝不修改共享 PDK 或用户已有设计库），放置所需真实原生器件、1×1 过孔和（如需）开放 MPP 后保存再采集。工艺确实不支持 MIM 时明确记录，不用其他种类电容冒充。样例不必有配对原理图。普通器件用来核对原生参数与 CDF；不能按器件名字建立通用的 MOS/电阻识别规则。
 
 collect 后先核对 device_masters 摘要及 device-evidence.json 与用户声称的样例清单。实例名称不是器件类型证据：名字像 NMOS 的实例可能实际是 PMOS，两个不同名字也可能引用同一个 NMOS master。结合实际 master/CDF/PDK 资料核对；缺少所需样例时让用户补齐并保存，再用新目录重采，不能沿用旧 source_digest。原采集和已发送请求保留。
 
@@ -61,7 +61,7 @@ $setup = Join-Path (Get-Location) '.agents/skills/colayout-pdk/scripts/setup.py'
 
 新配置的默认方向：实际金属栈首层不指定；第二层横向、第三层竖向、第四层横向，依次交替。通常即 M1 未指定、M2 横向、M3 竖向、M4 横向；按实际栈位置取层，不写死层名。directions 中省略首层条目；Agent 不自行给首层加方向。明确由人设置的已有偏好应保留，人可在 UI 随时修改包括首层在内的方向；用户明确要求的例外优先。这是设计偏好，不是 foundry 规则，不新增 API 硬限制。
 
-新配置默认开启服务器报告过滤：report_policy.enabled=true，keywords=["BORDER","density","seal ring"]，rule_ids 默认留空。人可调整；明确已有的人端设置或本次指示优先。UI、Agent API 与服务器区域完成验收统一使用人端批准的此策略，原始结果保留。不要把某个 PDK 的个别规则自动加入其他工艺的豁免；普通绘图 Agent 无权自行增加验收豁免。未豁免错误、检查失败/截断/过期以及本地检查仍按原规则阻断完成。
+新配置默认开启服务器报告过滤：report_policy.enabled=true，keywords=["BORDER","density","seal ring"]，rule_ids 默认留空。人可调整；明确已有的人端设置或本次指示优先。UI、Agent API 与服务器区域完成验收统一使用此策略，原始结果保留。不要把某个 PDK 的个别规则自动加入其他工艺的全局豁免；版图 Agent 若在画子模块时遇到顶层芯片规则噪声，可在当前操作区租约内使用 `server_drc_region(waive)` 附具体理由临时豁免精确 `rule_id`（不改全局策略，记入完成验收审计）。未豁免错误、检查失败/截断/过期以及本地检查仍按原规则阻断完成。
 
 “原理图参数摘要”是 technology.schematic_summary_parameters：按顺序选择人端原理图参考与 Agent 默认摘要中显示的原生参数名，不是器件参数编辑或映射。必须从本工艺实际实例 CDF 核对内部 name、值及单位，不能复制其他工艺的 w/l/nf 等字段清单。具体含义及 Virtuoso 查找方法见 [参数与原理图](references/collection.md#参数与原理图)。
 
@@ -69,13 +69,15 @@ $setup = Join-Path (Get-Location) '.agents/skills/colayout-pdk/scripts/setup.py'
 & $python $setup check <采集目录>
 & $python $setup request <采集目录>
 & $python $setup submit <采集目录/submit-request.json>
+# 仅在用户明确授权由 Agent 自行审核且当前无活跃操作区时执行：
+& $python $setup approve <proposal_id>
 ```
 
 check 在私有副本核对基本图形/默认尺寸往返、开放 MPP 与样例的逐层实际几何一致性、闭环生成与删除恢复，并检查规则数据及服务器文件。没有 DRC 求解或保护环全场景扫尺寸。成功后使用 checked-package.json；回执标明 native_reproduction / drc_checked=false。request 固定 client_id/request_id 和参数；submit 只提交提案，由 APP 通知人审核。
 
 失败时只修有依据的参数。来源不符、原生结果未知或样例改变时停止该次流程，保留文件并核对；不要重发新 ID 或无限新建副本。已知校验失败且有新依据时可修 package 后再 check。结果未知的 submit 必须原样重试同一请求文件；不得编辑已发送文件。
 
-返回 pending_review 表示等待人，不是已启用。用 status 查询 proposal_id；只有 confirmed 才告知配置已保存。人若改动影响验证的参数，APP 会重新检查；未改变且回执有效时只核对源和文件，不重复整套副本测试。
+返回 pending_review 表示等待审核，不是已启用。用 status 查询 proposal_id；只有 confirmed 才告知配置已保存（区分 `human-confirmed` 与 `agent-confirmed`）。人若改动影响验证的参数，APP 会重新检查；未改变且回执有效时只核对源和文件，不重复整套副本测试。若用户授权 Agent 直接审核启用，先确认 MIM 非 `unconfigured`、无活跃操作区、配置完整准确，再执行 `approve`。
 
 维护已审核工艺、仅更新 MIM 或设计提醒等本地设置时，可从 get 返回的完整配置提交修改，保留其他原生数据、保护环及其证据。审核会在严格核对保存基线和连接/样例引用后复用未变化的原生配置，不因历史样例对象 ID 已变化而重采保护环。不要为了让 MIM 配置通过而删除保护环或改写其 source.native_id。原生参数/工厂、规则阈值、服务器配置或采集证据变化仍需完整验证。
 

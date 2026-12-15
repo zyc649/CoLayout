@@ -83,7 +83,7 @@ The default direction preference leaves the first metal unspecified, then altern
 
 The standard qualification checks native geometry reproduction on private copies and rule-file identity; it does not automatically run a large guard DRC campaign. An isolated guard may need surrounding well/device context in a real design.
 
-The agent submits through process_configuration. In the APP, open 工艺库 → 待审核, inspect all sections and use 审核并启用 when satisfied. Only this human UI action publishes a configuration. A submitted proposal is not an enabled PDK.
+The agent submits through process_configuration. Reviewing all tabs in APP → 工艺库 → 待审核 and clicking 审核并启用 (`human-confirmed`) is the recommended default; when explicitly authorized by the user with MIM resolved and no active regions, `setup.py approve` can also run the same full native validation and atomic publication (`agent-confirmed`, without enabling autoroute). A submitted proposal is not an enabled PDK.
 
 If actual rule files are missing, stop that qualification and preserve the collected evidence. Never use another process deck, fabricate thresholds or clear failed receipts. Imported process packages still require human review and local path binding.
 
@@ -101,7 +101,7 @@ If restart_required is true, first finish all work, close the APP normally, star
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\project.ps1 -Action publish
 ```
 
-Verify the live workspace archive folder matches the new client's workspaces folder. Then open a new conversation with only that folder's permissions, read its AGENTS.md, and supply the intended operation-region ID.
+Verify the live workspace archive folder matches the new client's workspaces folder. Opening a new conversation with only that folder's permissions (reading its AGENTS.md and supplying the operation-region ID) is the recommended default; single-developer workflows may also invoke the APP HTTP API from the repository conversation without bypassing APP leases via concurrent Bridge writes.
 
 Folder restrictions are enforced by your agent host. The generated files are not an OS sandbox. Do not grant the layout conversation this source checkout, Bridge tools or server credentials.
 

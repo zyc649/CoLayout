@@ -17,6 +17,7 @@ class Lease:
     history: list = field(default_factory=list)
     last_check: str | None = None
     observations: dict = field(default_factory=dict)
+    server_drc_waivers: dict = field(default_factory=dict)
 
 
 class RegionLeases:

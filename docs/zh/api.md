@@ -27,17 +27,17 @@ APP 在 127.0.0.1 提供带身份验证的 HTTP 服务，将当前 URL/token 发
 |---|---|
 | workspace | 状态查询，以及允许目录内的显式存档保存/加载 |
 | reference_cases | 只读查询人提供的参考案例 |
-| process_configuration | 初始化角色的需求查询、提案提交/查询和配置导出；无 API 批准动作 |
+| process_configuration | 工艺需求查询、提案提交/查询、导出，以及无活跃操作区且获用户授权时的受保护审核启用（`approve`，记录为 `agent-confirmed`） |
 | claim_region | 独占一个操作层 |
 | inspect_region | 查询本区域的版图、规则、连通和原理图参考 |
 | edit_region | 校验后采用编辑批次，包含受支持的边界、PIN、保护环和局部布线豁免 |
 | route_region | 默认关闭，仅人在工艺库启用后开放的算法自动布线 |
 | check_region | 本地受支持 DRC 与连通检查任务 |
 | capture_region | 区域只读截图，不改变人的视角 |
-| server_drc_region | 服务器区域检查与结果查询 |
+| server_drc_region | 服务器区域检查、结果查询，以及当前操作区租约内按精确 `rule_id` 与具体理由临时豁免/取消豁免（`waive`/`unwaive`） |
 | release_region | 释放/阶段交接，或在证据通过后标记完成 |
 
-API 不开放任意 Python/SKILL、直接 Bridge 访问、任意原生导入/同步、PCell 内部编辑或人端工艺批准。
+API 不开放任意 Python/SKILL、直接 Bridge 访问、任意原生导入/同步、PCell 内部编辑或绕过人端开启 `agent_autoroute_enabled`。`process_configuration(action="approve")` 默认仍建议优先由人在 APP 审核；仅在无活跃操作区时允许经同一套完整校验启用，并保留 `agent-confirmed` 审计标记。
 
 工艺库“绘图与图层”页的“允许 Agent 使用算法自动布线”默认不勾选，旧配置也按关闭处理。该权限只限制 route_region：关闭时不列入实时 tools，generate/recheck/apply 返回 AGENT_AUTOROUTE_DISABLED；已启动任务仍可 status/discard，原请求的幂等回执保留。人类 UI 自动布线以及 Agent 的排列、对齐、自动过孔、多层路径等工具不受影响。inspect_region(kind=rules) 返回 agent_autoroute_enabled；routing 层/孔参数仍可读取，但不代表授权。process_configuration.submit 无权改变权限，省略字段时保留人端选择，尝试改变返回 AGENT_PERMISSION_UI_ONLY。共享配置导入后默认关闭，须由本机人端勾选并审核保存。
 
@@ -49,7 +49,7 @@ edit_region 的 tighten_region/tighten_child_region 与人端“收紧操作区�
 
 请求由 client_id + request_id + 相同 body 确定。网络超时后保留这组值，换 ID 可能产生第二次操作。对账成功前保留 pending。queued/running 不表示成功，应轮询原 job_id。遇到 stale/cancelled/failed，先理解结果、重新查询，再调整操作。
 
-服务器 DRC 不强制先取得本地通过；done 仍要求当前全区本地和服务器两类证据。建议性 warning 与阻断错误分开。人端批准的报告过滤统一用于 UI、API 和服务器验收，原始已过滤记录仍可查看；它不能豁免本地物理错误。
+服务器 DRC 不强制先取得本地通过；done 仍要求当前全区本地和服务器两类证据。建议性 warning 与阻断错误分开。工艺批准的报告过滤统一用于 UI、API 和服务器验收，原始已过滤记录仍可查看；在模块级设计遇到非实质顶层芯片规则噪声时，Agent 可通过 `server_drc_region(action="waive")` 对当前已完成报告中实际出现的精确 `rule_id` 填写具体技术 `reason` 做租约级临时豁免（支持 `unwaive` 撤销）。临时豁免不改动全局 `report_policy`，不能豁免本地物理/连通性错误或覆盖不完整的报告，释放操作区即清除，且所有豁免规则与理由均记入完成验收与审计日志。
 
 ## 客户端生成与 schema 维护
 
