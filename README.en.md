@@ -4,11 +4,12 @@
 
 ## Video walkthroughs
 
-Three Chinese-language videos recorded by the project author on Bilibili, in viewing order:
+The author recorded these walkthroughs in Chinese on Bilibili. **New to CoLayout? Start with the first video.** Some steps in the earlier videos have since been simplified.
 
-1. [01 · Analog layout with AI: introduction and op-amp example](https://www.bilibili.com/video/BV1514w6eEzK/): An overview of the interface and human–agent workflow, followed by an op-amp layout example covering placement, routing, checks and synchronization.
-2. [02 · Environment setup, process configuration and hierarchical design with Virtuoso](https://www.bilibili.com/video/BV1Ly4w6NEEy/): Project initialization, the Virtuoso connection and process samples, followed by native submodules, module and PIN placement, collaborative routing and synchronization, including troubleshooting and adjustments.
-3. [03 · Design ideas behind an AI-assisted analog layout tool](https://www.bilibili.com/video/BV1334w6ZEYm/): Operation regions, the shared workspace, layout data storage, the Agent API and SKILL communication, with design considerations for guard rings, DRC, PIN connectivity and process adaptation.
+1. [Designing an op-amp layout with AI · Getting started with the new CoLayout workflow](https://www.bilibili.com/video/BV11xmmz2EYa/ "用 AI 画运放版图｜开源工具 CoLayout 新版上手") (29:27): Follow a single conversation with an agent through process configuration, device matching, placement and routing, then see the layout synced back to Virtuoso for DRC and LVS checks.
+2. [01 · Analog layout with AI: introduction and op-amp example](https://www.bilibili.com/video/BV1514w6eEzK/): An overview of the interface and human–agent workflow, followed by an op-amp layout example covering placement, routing, checks and synchronization.
+3. [02 · Environment setup, process configuration and hierarchical design with Virtuoso](https://www.bilibili.com/video/BV1Ly4w6NEEy/): Project initialization, the Virtuoso connection and process samples, followed by native submodules, module and PIN placement, collaborative routing and synchronization, including troubleshooting and adjustments.
+4. [03 · Design ideas behind an AI-assisted analog layout tool](https://www.bilibili.com/video/BV1334w6ZEYm/): Operation regions, the shared workspace, layout data storage, the Agent API and SKILL communication, with design considerations for guard rings, DRC, PIN connectivity and process adaptation.
 
 ## About CoLayout
 
