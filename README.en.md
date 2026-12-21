@@ -4,7 +4,9 @@
 
 ## Video walkthroughs
 
-The author recorded these walkthroughs in Chinese on Bilibili. **New to CoLayout? Start with the first video.** Some steps in the earlier videos have since been simplified.
+The author recorded these walkthroughs in Chinese on Bilibili. **The two op-amp examples complement each other. We recommend watching both.**
+
+[**Episode 01**](https://www.bilibili.com/video/BV1514w6eEzK/) gives a full tour of CoLayout’s features and shows how to define operation regions, adjust placement by hand and work with an agent on routing. [**Getting started with the new workflow**](https://www.bilibili.com/video/BV11xmmz2EYa/) demonstrates the simplified workflow, covering process configuration, placement and routing in a single conversation with the agent.
 
 1. [Designing an op-amp layout with AI · Getting started with the new CoLayout workflow](https://www.bilibili.com/video/BV11xmmz2EYa/ "用 AI 画运放版图｜开源工具 CoLayout 新版上手") (29:27): Follow a single conversation with an agent through process configuration, device matching, placement and routing, then see the layout synced back to Virtuoso for DRC and LVS checks.
 2. [01 · Analog layout with AI: introduction and op-amp example](https://www.bilibili.com/video/BV1514w6eEzK/): An overview of the interface and human–agent workflow, followed by an op-amp layout example covering placement, routing, checks and synchronization.

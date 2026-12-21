@@ -4,7 +4,9 @@
 
 ## 视频介绍与演示
 
-以下是作者在 Bilibili 发布的中文视频。**第一次使用 CoLayout，建议先看新版上手教程。** 其余视频录制较早，部分操作步骤已简化。
+以下是作者在 Bilibili 发布的中文视频。**两期运放示例各有侧重，建议结合起来看。**
+
+[**开源分享 01**](https://www.bilibili.com/video/BV1514w6eEzK/) 完整介绍 CoLayout 的功能和人机协作思路，包括如何手动划分操作区、调整布局并与 Agent 配合布线。[**新版上手**](https://www.bilibili.com/video/BV11xmmz2EYa/) 演示简化后的操作流程，从工艺配置到布局和布线，都在同一个对话里完成。
 
 1. [用 AI 画运放版图｜开源工具 CoLayout 新版上手](https://www.bilibili.com/video/BV11xmmz2EYa/)（29:27）：以运放为例，在同一个对话里与 Agent 完成工艺配置、器件匹配、布局和布线，再将版图同步回 Virtuoso，复查 DRC 和 LVS。
 2. [告别纯手动连线！和 AI 一起画模拟版图：1分钟演示运放版图人机协作流程（开源工具 CoLayout）](https://www.bilibili.com/video/BV1FcxR6HE5q/)：约 1 分钟展示运放版图的人机协作：人划定分区布局和接口位置，Agent 完成局部模块及顶层连线，再同步回 Virtuoso 继续编辑。
