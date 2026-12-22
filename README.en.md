@@ -15,6 +15,14 @@
 4. [03 · Design ideas behind an AI-assisted analog layout tool](https://www.bilibili.com/video/BV1334w6ZEYm/)<br>
    Operation regions, the shared workspace, layout data storage, the Agent API and SKILL communication, with design considerations for guard rings, DRC, PIN connectivity and process adaptation.
 
+To follow along, you can download my layout notes (`版图绘制思路V4.pdf`) and prompts (`画版图流程提示词V2.md`) from Baidu Netdisk. Both files are in Chinese.
+
+<https://pan.baidu.com/s/1HIIsa1z--5cQfcwwctKx8g?pwd=q7q4> (access code `q7q4`)
+
+P.S. `版图绘制思路V4.pdf` is a collection of my own layout habits, and I may have gotten some things wrong. Feel free to borrow what works for you and write your own notes as you go.
+
+If you find these resources helpful, a star on GitHub is always appreciated. Thanks for supporting CoLayout!
+
 ## About CoLayout
 
 CoLayout is a lightweight Windows layout workspace for human–agent collaboration with Cadence Virtuoso. Humans organize a design into local operation regions; layout agents edit their assigned regions through a loopback HTTP API. The Windows application owns the workspace, permissions, undo history, checks and explicit native synchronization.

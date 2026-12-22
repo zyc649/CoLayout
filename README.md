@@ -17,6 +17,14 @@
 5. [CoLayout 开源分享 03｜聊聊 AI 辅助模拟版图工具的设计思路](https://www.bilibili.com/video/BV1334w6ZEYm/)<br>
    介绍操作区划分、共享工作区、版图数据保存、Agent API 和 SKILL 通信，以及保护环、DRC、PIN 连通性与工艺适配的设计考虑。
 
+我把视频里用到的 `版图绘制思路V4.pdf` 和 `画版图流程提示词V2.md` 放在了百度网盘，方便大家跟着视频动手试试。
+
+<https://pan.baidu.com/s/1HIIsa1z--5cQfcwwctKx8g?pwd=q7q4>（提取码 `q7q4`）
+
+P.S. `版图绘制思路V4.pdf` 记录了我平时画版图的一些习惯，不一定都对，大家参考就好。也推荐按自己的思路写一份，边用边改，会更顺手。
+
+如果这些资料对你有帮助，也欢迎顺手给 CoLayout 点个 Star，谢谢支持！
+
 ## 项目简介
 
 **CoLayout** 是一款面向模拟/混合信号 IC 设计的**人机协作（Human-in-the-Loop）版图辅助工具**，与 Cadence Virtuoso 配合使用。针对全自动版图流程难以干预、手工版图又包含大量重复连线工作的痛点，CoLayout 提供了可视化的轻量化 Windows 协作画布：由工程师主导器件布局、划定局部操作区并定义接口约束；版图 Agent 通过本机 HTTP API 在指定区域内完成模块内部及顶层连线，并配合基础规则检查进行快速迭代。工作区划分、Agent 权限控制、多步撤销及向 Virtuoso 的显式同步均由 Windows 客户端统一管理。
