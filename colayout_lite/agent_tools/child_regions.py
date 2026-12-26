@@ -60,6 +60,22 @@ class Keepout(Bounds):
     note: str = ''
 
 
+class AddPin(Parameters):
+    net: str = Field(min_length=1, max_length=200)
+    x: float | None = None
+    y: float | None = None
+    layer: str | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    width: float | None = Field(default=None, gt=0)
+    height: float | None = Field(default=None, gt=0)
+
+    @model_validator(mode='after')
+    def pairs(self):
+        if (self.x is None) != (self.y is None) or (self.width is None) != (self.height is None):
+            raise ValueError('x/y and width/height must each be supplied together')
+        return self
+
+
 class CopyPin(Parameters):
     pin_id: str
     x: float | None = None
@@ -69,6 +85,10 @@ class CopyPin(Parameters):
     def pairs(self):
         if (self.x is None)!=(self.y is None):raise ValueError('x/y must be supplied together')
         return self
+
+
+class DeletePin(Parameters):
+    pin_id: str
 
 
 class KeepoutProperties(Parameters):
@@ -110,7 +130,9 @@ MODELS = {
     'resize_child_region': Bounds,
     'tighten_child_region': Tighten,
     'set_child_pin': PinProperties,
+    'add_child_pin': AddPin,
     'copy_child_pin': CopyPin,
+    'delete_child_pin': DeletePin,
     'dissolve_child_region': Empty,
     'create_keepout': Keepout,
     'resize_keepout': Bounds,
@@ -123,7 +145,9 @@ OWN_ACTIONS = {
     'resize_region':'resize_child_region',
     'tighten_region':'tighten_child_region',
     'set_region_pin':'set_child_pin',
+    'add_region_pin':'add_child_pin',
     'copy_region_pin':'copy_child_pin',
+    'delete_region_pin':'delete_child_pin',
 }
 MODELS.update({name:MODELS[target] for name,target in OWN_ACTIONS.items()})
 
@@ -238,6 +262,17 @@ def execute(editor, action, params, uid):
         raise LiteError(
             'CHILD_REGION_REQUIRED', '只能管理当前层的直接子操作区，不能改自身或再下一层。', uid=uid
         )
+    if action=='add_child_pin':
+        pin_id=actions.add_pin(uid,args.net,
+            x=dbu(args.x,editor.profile) if args.x is not None else None,
+            y=dbu(args.y,editor.profile) if args.y is not None else None,
+            layer=args.layer,
+            width=dbu(args.width,editor.profile) if args.width is not None else None,
+            height=dbu(args.height,editor.profile) if args.height is not None else None,
+            name=args.name)
+        actual=editor.w.local_data.regions[uid].pins[pin_id]
+        return {'created_uids':[],'created_pin_ids':[pin_id],'region_id':uid,'pin_id':pin_id,
+                'net':actual.net,'layer_mode':actual.layer_mode,'center_um':[v/editor.profile.dbu_per_micron for v in center(actual)]}
     if action=='copy_child_pin':
         pin_id=actions.copy_pin(uid,args.pin_id,
             x=dbu(args.x,editor.profile) if args.x is not None else None,
@@ -245,6 +280,9 @@ def execute(editor, action, params, uid):
         actual=editor.w.local_data.regions[uid].pins[pin_id]
         return {'created_uids':[],'created_pin_ids':[pin_id],'region_id':uid,'pin_id':pin_id,
                 'copied_from':args.pin_id,'net':actual.net,'center_um':[v/editor.profile.dbu_per_micron for v in center(actual)]}
+    if action=='delete_child_pin':
+        pin_id=actions.delete_pin(uid,args.pin_id)
+        return {'created_uids':[],'deleted_pin_ids':[pin_id],'region_id':uid,'pin_id':pin_id}
     if action == 'tighten_child_region':
         return {'created_uids':[],**FrameEdit(editor).tighten(uid,padding=dbu(args.padding_um,editor.profile))}
     if action == 'resize_child_region':

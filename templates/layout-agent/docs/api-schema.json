@@ -2790,6 +2790,102 @@
           },
           "scope": "current level only; child internals opaque"
         },
+        "add_child_pin": {
+          "uid": "required; direct child region or current-level keepout",
+          "input_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "net": {
+                "maxLength": 200,
+                "minLength": 1,
+                "title": "Net",
+                "type": "string"
+              },
+              "x": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "X"
+              },
+              "y": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Y"
+              },
+              "layer": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Layer"
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Name"
+              },
+              "width": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Width"
+              },
+              "height": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Height"
+              }
+            },
+            "required": [
+              "net"
+            ],
+            "title": "AddPin",
+            "type": "object"
+          },
+          "scope": "current level only; child internals opaque"
+        },
         "copy_child_pin": {
           "uid": "required; direct child region or current-level keepout",
           "input_schema": {
@@ -2828,6 +2924,24 @@
               "pin_id"
             ],
             "title": "CopyPin",
+            "type": "object"
+          },
+          "scope": "current level only; child internals opaque"
+        },
+        "delete_child_pin": {
+          "uid": "required; direct child region or current-level keepout",
+          "input_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "pin_id": {
+                "title": "Pin Id",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pin_id"
+            ],
+            "title": "DeletePin",
             "type": "object"
           },
           "scope": "current level only; child internals opaque"
@@ -3193,6 +3307,102 @@
           },
           "scope": "assigned region frame/interfaces"
         },
+        "add_region_pin": {
+          "uid": "omitted or current region ID",
+          "input_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "net": {
+                "maxLength": 200,
+                "minLength": 1,
+                "title": "Net",
+                "type": "string"
+              },
+              "x": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "X"
+              },
+              "y": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Y"
+              },
+              "layer": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Layer"
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Name"
+              },
+              "width": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Width"
+              },
+              "height": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Height"
+              }
+            },
+            "required": [
+              "net"
+            ],
+            "title": "AddPin",
+            "type": "object"
+          },
+          "scope": "assigned region frame/interfaces"
+        },
         "copy_region_pin": {
           "uid": "omitted or current region ID",
           "input_schema": {
@@ -3231,6 +3441,24 @@
               "pin_id"
             ],
             "title": "CopyPin",
+            "type": "object"
+          },
+          "scope": "assigned region frame/interfaces"
+        },
+        "delete_region_pin": {
+          "uid": "omitted or current region ID",
+          "input_schema": {
+            "additionalProperties": false,
+            "properties": {
+              "pin_id": {
+                "title": "Pin Id",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pin_id"
+            ],
+            "title": "DeletePin",
             "type": "object"
           },
           "scope": "assigned region frame/interfaces"

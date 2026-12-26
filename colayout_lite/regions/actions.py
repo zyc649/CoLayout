@@ -111,6 +111,54 @@ class RegionActions:
             if '人工补充' in pin.evidence:result.setdefault(pin.id,pin)
         return result
 
+    def add_pin(self,ident,net,*,x=None,y=None,layer=None,width=None,height=None,name=None):
+        region=self._region(ident);e=self.editor
+        if region.id!=e.scope_id and region.parent_id!=e.scope_id:
+            raise LiteError('REGION_SCOPE_VIOLATION','只能为本层边界或直接子模块补充本地 PIN。')
+        e.work_sessions.assert_editable(ident)
+        net_name=(net or '').strip()
+        if not net_name or any(ch.isspace() or ord(ch)<32 for ch in net_name):
+            raise LiteError('PIN_NET_REQUIRED','PIN 网络名不能为空或包含空白/控制字符。')
+        p=e.profile;grid=p.grid;metal_list=metals(p)
+        if not metal_list:raise LiteError('NO_ROUTING_METAL')
+        from ..interface_layers import ANY_METAL,ANY_METAL_LABEL
+        if layer==ANY_METAL_LABEL:layer=ANY_METAL
+        if layer is not None and layer!=ANY_METAL and layer not in metal_list:
+            raise LiteError('PIN_LAYER_NOT_WRITABLE_METAL')
+        lpp=(metal_list[0],'drawing') if layer in (None,ANY_METAL) else (layer,'drawing')
+        layer_mode='any_metal' if layer in (None,ANY_METAL) else 'single'
+        default_sz=max(2*grid,int(round(.4*p.dbu_per_micron/(2*grid)))*2*grid)
+        w=default_sz if width is None else width
+        h=default_sz if height is None else height
+        if any(type(v) is not int or v<=0 or v%(2*grid) for v in (w,h)):
+            raise LiteError('PIN_SIZE_GRID','PIN 宽高须为正的两倍网格整数。')
+        if any(v>region.bbox[1][i]-region.bbox[0][i] for i,v in enumerate((w,h))):
+            raise LiteError('PIN_SIZE_EXCEEDS_REGION','接口标记不能大于子操作区。')
+        (x0,y0),_=region.bbox
+        existing_same=[v for v in region.pins.values() if v.net==net_name]
+        access_group=(existing_same[0].access_group or existing_same[0].id) if existing_same else None
+        pin=InterfacePin(
+            id='pin-'+uuid4().hex,
+            name=(name or net_name).strip(),
+            net=net_name,
+            lpp=lpp,
+            layer_mode=layer_mode,
+            evidence=('人工补充',),
+            access_group=access_group,
+            bbox=((x0-w//2,y0-h//2),(x0+w//2,y0+h//2)),
+        )
+        from .pin_layout import available_position
+        from ..pin_placement import candidate
+        if x is None and y is None:
+            pin=available_position(region,pin,region.pins.values(),p,
+                keepouts=e.w.local_data.keepouts.values(),total=len(region.pins)+1)
+        elif x is None or y is None:raise LiteError('INVALID_ARGUMENTS','x/y 必须同时提供。')
+        else:pin=candidate(region,pin,x,y,grid,layer=None if layer in (None,ANY_METAL) else layer)
+        updated=region.model_copy(update={'pins':{**region.pins,pin.id:pin}})
+        self._validate_pins(updated)
+        self._update(region,pins=updated.pins,interface_revision=region.interface_revision+1)
+        return pin.id
+
     def copy_pin(self,ident,pin_id,*,x=None,y=None):
         region=self._region(ident);e=self.editor
         if region.id!=e.scope_id and region.parent_id!=e.scope_id:
@@ -130,6 +178,19 @@ class RegionActions:
         self._validate_pins(updated)
         self._update(region,pins=updated.pins,interface_revision=region.interface_revision+1)
         return copied.id
+
+    def delete_pin(self,ident,pin_id):
+        region=self._region(ident);e=self.editor
+        if region.id!=e.scope_id and region.parent_id!=e.scope_id:
+            raise LiteError('REGION_SCOPE_VIOLATION','只能删除本层边界或直接子模块的重复本地 PIN。')
+        e.work_sessions.assert_editable(ident)
+        original=region.pins.get(pin_id)
+        if original is None:raise LiteError('LOCAL_PIN_REQUIRED','只支持本地接口 PIN。')
+        remaining={k:v for k,v in region.pins.items() if k!=pin_id}
+        if not any(v.net==original.net for v in remaining.values()) and '人工补充' not in original.evidence:
+            raise LiteError('CANNOT_DELETE_LAST_PIN',f'网络 {original.net} 至少需保留一个接口 PIN。')
+        self._update(region,pins=remaining,interface_revision=region.interface_revision+1)
+        return pin_id
 
     def recompute(self,ident):
         region=self._region(ident)

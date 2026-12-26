@@ -113,7 +113,7 @@ def layout(w, p, region_id, *, detail='full', uids=None, pin_ids=None,bounds_um=
         'dbu_per_micron': scale,
         'bbox_semantics':'outward DBU envelope; child-region creation rounds the frame outward to the manufacturing grid',
         'note': region.note,
-        'region_actions':['set_region','resize_region','tighten_region','set_region_pin','copy_region_pin'],
+        'region_actions':['set_region','resize_region','tighten_region','set_region_pin','add_region_pin','copy_region_pin','delete_region_pin'],
         'detail': detail,
         'filtered': uids is not None or pin_ids is not None or query.active,
         'omitted': (['objects.parameters', 'objects.shape_dbu', 'pins.figures']+
@@ -132,7 +132,7 @@ def layout(w, p, region_id, *, detail='full', uids=None, pin_ids=None,bounds_um=
                 'blocked_layers': r.blocked_layers,
                 'pin_mode': r.pin_mode,
                 'pin_count': len(r.pins),
-                'actions': ['transform','set_child_region','resize_child_region','tighten_child_region','set_child_pin','copy_child_pin','dissolve_child_region'],
+                'actions': ['transform','set_child_region','resize_child_region','tighten_child_region','set_child_pin','add_child_pin','copy_child_pin','delete_child_pin','dissolve_child_region'],
                 'internal_access':'blackbox; a separate agent may claim this region_id to work inside',
                 'region_id':r.id,
             }
