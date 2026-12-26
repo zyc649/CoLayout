@@ -1,7 +1,13 @@
 ; Read-only display extraction. Never creates, flattens, edits, or saves OA figures.
 ; All transformations are performed by native dbConcatTransform/dbTransformPoint.
 
-procedure(lbRN(x) sprintf(nil "%.17g" x*lbRScale))
+procedure(lbRN(x)
+  let((n text)
+    n=x*lbRScale*1.0
+    if(abs(n)<0.000001 then "0"
+      else
+        text=sprintf(nil "%.0f" n)
+        if(abs(n)<=2147483647.0 && abs(n-atof(text))<0.000001 then text else sprintf(nil "%.17g" n)))))
 procedure(lbRP(p tr)
   let((v) v=dbTransformPoint(p tr) list(lbRN(car(v)) lbRN(cadr(v)))))
 procedure(lbRB(b tr)
